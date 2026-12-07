@@ -4,8 +4,10 @@ import axios from "axios";
 import { Link } from "react-router-dom"; 
 import "./Products.css";
 // import "./ProductsOffers.css";
-import offerBanner from "./images/eee.jpg"; // استبدل "offer-banner.jpg" باسم ملف الصورة الفعلي
-import offerBanner2 from "./images/jj.jpg"; // استبدل "offer-banner.jpg" باسم ملف الصورة الفعلي
+import offerBanner from "./images/photo_2026-12-07_17-14-17.jpg"; // استبدل "offer-banner.jpg" باسم ملف الصورة الفعلي
+import offerBanner2 from "./images/photo_2026-12-07_17-14-16 (2).jpg"; 
+import offerBanner3 from "./images/photo_2026-12-07_17-14-16.jpg";
+import offerBanner4 from "./images/s.jpg";// استبدل "offer-banner.jpg" باسم ملف الصورة الفعلي
 
 function Products() {
   // =====================================================
@@ -617,7 +619,7 @@ function Products() {
       <main className="store-content">
 
         {/* قسم العروض - يظهر أعلى صفحة المنتجات */}
-        {/* <section className="offers-section" aria-label="العروض الحالية">
+          <section className="offers-section" aria-label="العروض الحالية">
           <div className="offers-section-heading">
             <span className="offers-eyebrow">عرض لفترة محدودة</span>
             <h2>عروض غنى المميزة</h2>
@@ -636,9 +638,24 @@ function Products() {
               alt="عرض غنى: مع كل 200 كيلو من أكياس القمامة، احصل على طرد مجاني أو اشترِ بسعر منخفض"
             />
           </a>
+                   <a
+            className="offers-banner-link"
+            href="https://wa.me/963967227179"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="تواصل معنا على واتساب للاستفادة من العرض"
+          >
+            <img
+              className="offers-banner-image"
+              src={offerBanner3}
+              alt="عرض غنى: مع كل 200 كيلو من أكياس القمامة، احصل على طرد مجاني أو اشترِ بسعر منخفض"
+            />
+          </a>
           
-        </section> */}
-             {/* <section className="offers-section" aria-label="العروض الحالية">
+        </section> 
+        
+         
+             <section className="offers-section" aria-label="العروض الحالية">
           <div className="offers-section-heading">
             <span className="offers-eyebrow">عرض لفترة محدودة</span>
             <h2>عروض خساره المميزة</h2>
@@ -653,12 +670,25 @@ function Products() {
           >
             <img
               className="offers-banner-image"
-              src={offerBanner2}
+              src={offerBanner4}
               alt="عرض غنى: مع كل 200 كيلو من أكياس القمامة، احصل على طرد مجاني أو اشترِ بسعر منخفض"
             />
           </a>
           
-        </section> */}
+                <a
+            className="offers-banner-link"
+            href="https://wa.me/963967227179"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="تواصل معنا على واتساب للاستفادة من العرض"
+          >
+            <img
+              className="offers-banner-image"
+              src={offerBanner2}
+              alt="عرض غنى: مع كل 200 كيلو من أكياس القمامة، احصل على طرد مجاني أو اشترِ بسعر منخفض"
+            />
+          </a>
+        </section> 
 
         {/* =================================================
             TITLE
