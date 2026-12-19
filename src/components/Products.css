@@ -3270,3 +3270,210 @@ input {
     font-size: 11px;
   }
 }
+
+
+
+/* =====================================================
+   FINAL PRICE DISPLAY
+   Admin: USD + SYP | Customer: SYP only
+===================================================== */
+
+.products-table .price-cell {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.products-table .price-usd-cell {
+  color: #2874a6;
+}
+
+.products-table .price-syp-cell {
+  color: #21834a;
+}
+
+/* Keep the table readable on desktop and avoid squeezed price columns */
+@media (min-width: 701px) {
+  .products-table {
+    min-width: 900px;
+    table-layout: auto;
+  }
+
+  .products-table th,
+  .products-table td {
+    padding: 13px 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .products-table .price-cell {
+    white-space: nowrap;
+  }
+}
+
+/* =====================================================
+   FINAL MOBILE PRODUCT CARDS
+===================================================== */
+
+@media (max-width: 700px) {
+  .store-content {
+    width: 94%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .products-table-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: visible !important;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .products-table {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+    border: 0;
+  }
+
+  .products-table thead {
+    display: none !important;
+  }
+
+  .products-table tbody {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .products-table tbody tr {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #eadfd5;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  }
+
+  .products-table tbody tr td {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 3px !important;
+    margin: 0;
+    border: 0 !important;
+    border-bottom: 1px solid #eee !important;
+    text-align: left !important;
+    font-size: 13px;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+
+  /* Read labels from data-label, so admin/customer column counts both work */
+  .products-table tbody tr td::before {
+    content: attr(data-label) !important;
+    display: block;
+    flex: 0 0 auto;
+    max-width: 44%;
+    color: #5c4033;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .products-table tbody tr td.price-cell {
+    font-weight: 700;
+    white-space: normal !important;
+  }
+
+  .products-table tbody tr td.price-usd-cell {
+    color: #2874a6;
+  }
+
+  .products-table tbody tr td.price-syp-cell {
+    color: #21834a;
+  }
+
+  .products-table tbody tr td:last-child {
+    border-bottom: 0 !important;
+  }
+
+  .products-table tbody tr td:has(.table-actions) {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .table-actions {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+    width: auto;
+    max-width: 56%;
+  }
+
+  .edit-btn,
+  .delete-btn {
+    margin: 0 !important;
+    padding: 8px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .products-table tbody tr td.empty-products {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100%;
+    padding: 20px !important;
+    text-align: center !important;
+    border: 0 !important;
+  }
+
+  .products-table tbody tr td.empty-products::before {
+    display: none !important;
+    content: none !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .products-table tbody tr {
+    padding: 8px 10px;
+  }
+
+  .products-table tbody tr td {
+    gap: 7px;
+    font-size: 12px;
+  }
+
+  .products-table tbody tr td::before {
+    font-size: 11px;
+  }
+
+  .table-actions {
+    gap: 5px;
+  }
+
+  .edit-btn,
+  .delete-btn {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}

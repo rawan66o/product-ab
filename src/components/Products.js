@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -105,12 +104,35 @@ function Products() {
     return 0;
   });
 
+  // تنسيق السعر بالدولار
+  const getUsdPrice = (priceUsd) => {
+    const usd = Number(priceUsd);
+
+    if (
+      priceUsd === undefined ||
+      priceUsd === null ||
+      priceUsd === "" ||
+      !Number.isFinite(usd) ||
+      usd < 0
+    ) {
+      return "غير محدد";
+    }
+
+    return usd.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
   // حساب السعر بالليرة السورية
   const getSyrianPrice = (priceUsd) => {
     const usd = Number(priceUsd);
     const rate = Number(exchangeRate);
 
     if (
+      priceUsd === undefined ||
+      priceUsd === null ||
+      priceUsd === "" ||
       !Number.isFinite(usd) ||
       !Number.isFinite(rate) ||
       usd < 0 ||
@@ -584,9 +606,9 @@ function Products() {
                 <th>النوع</th>
                 <th>القياس</th>
                 <th>اللون</th>
+                {user && <th>السعر بالدولار</th>}
                 <th>السعر بالليرة السورية</th>
                 <th>الكمية</th>
-
                 {user && <th>الإجراءات</th>}
               </tr>
             </thead>
@@ -612,9 +634,21 @@ function Products() {
                     {product.color}
                   </td>
 
+                  {user && (
+                    <td
+                      data-label="السعر بالدولار"
+                      className="price-cell price-usd-cell"
+                    >
+                      {getUsdPrice(product.price_usd)}
+                      {getUsdPrice(product.price_usd) !== "غير محدد"
+                        ? " $"
+                        : ""}
+                    </td>
+                  )}
+
                   <td
                     data-label="السعر بالليرة السورية"
-                    className="price-cell"
+                    className="price-cell price-syp-cell"
                   >
                     {getSyrianPrice(product.price_usd)}
                     {getSyrianPrice(product.price_usd) !== "غير محدد"
@@ -656,7 +690,7 @@ function Products() {
               {sortedProducts.length === 0 && (
                 <tr>
                   <td
-                    colSpan={user ? 7 : 6}
+                    colSpan={user ? 8 : 6}
                     className="empty-products"
                   >
                     لا يوجد منتجات
