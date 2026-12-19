@@ -7,39 +7,33 @@ import "./Products.css";
 function Products() {
   const API_URL = "https://abdbac2-11.onrender.com";
 
-  // PRODUCTS
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // SORT
   const [sortOrder, setSortOrder] = useState("default");
 
-  // EXCHANGE RATE
   const [exchangeRate, setExchangeRate] = useState("");
   const [savingRate, setSavingRate] = useState(false);
   const [rateMessage, setRateMessage] = useState("");
 
-  // ADD / EDIT
   const [showAddForm, setShowAddForm] = useState(false);
   const [editId, setEditId] = useState(null);
 
-  // FORM
   const emptyForm = {
     name: "",
     type: "",
     size: "",
     color: "",
-    price_usd: "",
+    price_syp_input: "",
     quantity: "",
   };
 
   const [formData, setFormData] = useState(emptyForm);
 
-  // USER
   const user = localStorage.getItem("user");
 
-  // GET PRODUCTS
+  // جلب المنتجات
   const getProducts = async () => {
     try {
       setLoading(true);
@@ -72,6 +66,7 @@ function Products() {
       } else {
         setExchangeRate("");
       }
+
     } catch (error) {
       console.log("GET PRODUCTS ERROR:", error);
 
@@ -84,17 +79,17 @@ function Products() {
       } else {
         setError("تعذر الاتصال بالسيرفر");
       }
+
     } finally {
       setLoading(false);
     }
   };
 
-  // FIRST LOAD
   useEffect(() => {
     getProducts();
   }, []);
 
-  // SORT PRODUCTS
+  // ترتيب المنتجات
   const sortedProducts = [...products].sort((a, b) => {
     const nameA = String(a.name || "").trim();
     const nameB = String(b.name || "").trim();
@@ -110,7 +105,7 @@ function Products() {
     return 0;
   });
 
-  // CALCULATE SYRIAN PRICE
+  // حساب السعر بالليرة السورية
   const getSyrianPrice = (priceUsd) => {
     const usd = Number(priceUsd);
     const rate = Number(exchangeRate);
@@ -129,13 +124,13 @@ function Products() {
     });
   };
 
-  // EXCHANGE RATE INPUT
+  // التحقق من سعر الصرف
   const handleExchangeRateChange = (e) => {
     setExchangeRate(e.target.value);
     setRateMessage("");
   };
 
-  // SAVE EXCHANGE RATE
+  // حفظ سعر الصرف
   const saveExchangeRate = async () => {
     const rate = Number(exchangeRate);
 
@@ -144,7 +139,7 @@ function Products() {
       !Number.isFinite(rate) ||
       rate <= 0
     ) {
-      setRateMessage("يرجى إدخال سعر صرف صحيح");
+      setRateMessage("يرجى إدخال سعر تحويل صحيح");
       return;
     }
 
@@ -181,9 +176,8 @@ function Products() {
         )
       );
 
-      setRateMessage(
-        "تم حفظ سعر الصرف في قاعدة البيانات بنجاح ✓"
-      );
+      setRateMessage("تم حفظ سعر التحويل بنجاح ✓");
+
     } catch (error) {
       console.log("SAVE RATE ERROR:", error);
 
@@ -196,12 +190,13 @@ function Products() {
       } else {
         setRateMessage("تعذر الاتصال بالسيرفر ❌");
       }
+
     } finally {
       setSavingRate(false);
     }
   };
 
-  // FORM CHANGE
+  // تغيير حقول النموذج
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -239,23 +234,47 @@ function Products() {
     }));
   };
 
-  // OPEN ADD FORM
+  // التحقق من السعر وسعر التحويل
+  const validatePrice = () => {
+    const rate = Number(exchangeRate);
+    const price = Number(formData.price_syp_input);
+
+    if (!Number.isFinite(rate) || rate <= 0) {
+      alert("يرجى تحديد سعر التحويل وحفظه أولاً");
+      return false;
+    }
+
+    if (
+      formData.price_syp_input === "" ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      alert("يرجى إدخال سعر صحيح بالليرة السورية");
+      return false;
+    }
+
+    return true;
+  };
+
+  // فتح نموذج الإضافة
   const openAddForm = () => {
     setFormData(emptyForm);
     setEditId(null);
     setShowAddForm(true);
   };
 
-  // CLOSE FORM
+  // إغلاق النموذج
   const closeForm = () => {
     setShowAddForm(false);
     setEditId(null);
     setFormData(emptyForm);
   };
 
-  // ADD PRODUCT
+  // إضافة منتج
   const handleAdd = async (e) => {
     e.preventDefault();
+
+    if (!validatePrice()) return;
 
     try {
       const newProduct = {
@@ -263,8 +282,12 @@ function Products() {
         type: formData.type,
         size: formData.size,
         color: formData.color,
-        price_usd: Number(formData.price_usd),
-        price_syp: Number(exchangeRate || 0),
+
+        price_usd:
+          Number(formData.price_syp_input) /
+          Number(exchangeRate),
+
+        price_syp: Number(exchangeRate),
         quantity: formData.quantity,
       };
 
@@ -281,13 +304,14 @@ function Products() {
 
       closeForm();
       alert("تمت إضافة المنتج بنجاح ✓");
+
     } catch (error) {
       console.log("ADD PRODUCT ERROR:", error);
       alert("حدث خطأ أثناء إضافة المنتج ❌");
     }
   };
 
-  // DELETE PRODUCT
+  // حذف منتج
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "هل أنت متأكد من حذف هذا المنتج؟"
@@ -308,26 +332,35 @@ function Products() {
       );
 
       alert("تم حذف المنتج بنجاح ✓");
+
     } catch (error) {
       console.log("DELETE PRODUCT ERROR:", error);
       alert("حدث خطأ أثناء حذف المنتج ❌");
     }
   };
 
-  // EDIT PRODUCT
+  // تعديل منتج
   const handleEdit = (product) => {
+    const rate = Number(exchangeRate);
+
     setEditId(product.id);
 
     setFormData({
       name: product.name || "",
       type: product.type || "",
+
       size:
         product.size !== undefined &&
         product.size !== null
           ? String(product.size)
           : "",
+
       color: product.color || "",
-      price_usd: product.price_usd ?? "",
+
+      price_syp_input:
+        Number(product.price_usd || 0) *
+        (rate > 0 ? rate : 0),
+
       quantity:
         product.quantity !== undefined &&
         product.quantity !== null
@@ -338,9 +371,11 @@ function Products() {
     setShowAddForm(true);
   };
 
-  // UPDATE PRODUCT
+  // حفظ التعديل
   const handleUpdate = async (e) => {
     e.preventDefault();
+
+    if (!validatePrice()) return;
 
     try {
       const updatedProduct = {
@@ -348,8 +383,12 @@ function Products() {
         type: formData.type,
         size: formData.size,
         color: formData.color,
-        price_usd: Number(formData.price_usd),
-        price_syp: Number(exchangeRate || 0),
+
+        price_usd:
+          Number(formData.price_syp_input) /
+          Number(exchangeRate),
+
+        price_syp: Number(exchangeRate),
         quantity: formData.quantity,
       };
 
@@ -369,13 +408,14 @@ function Products() {
 
       closeForm();
       alert("تم تعديل المنتج بنجاح ✓");
+
     } catch (error) {
       console.log("UPDATE PRODUCT ERROR:", error);
       alert("حدث خطأ أثناء تعديل المنتج ❌");
     }
   };
 
-  // LOADING
+  // التحميل
   if (loading) {
     return (
       <div className="loading">
@@ -384,17 +424,18 @@ function Products() {
     );
   }
 
-  // UI
   return (
-    <div className="store-page">
+    <div className="store-page" dir="rtl">
 
       {/* NAVBAR */}
       <nav className="store-navbar">
+
         <div className="store-logo">
           متجري
         </div>
 
         <div className="store-links">
+
           <Link to="/products">المنتجات</Link>
 
           <Link to="/checks">الشيكات</Link>
@@ -427,16 +468,12 @@ function Products() {
               🔐 تسجيل دخول الأدمن
             </Link>
           )}
+
         </div>
       </nav>
 
       {/* CONTENT */}
       <main className="store-content">
-
-        {/*
-          قسم العروضات متوقف حالياً.
-          يمكن إعادة تفعيله لاحقاً.
-        */}
 
         {/* TITLE */}
         <div className="store-title">
@@ -451,13 +488,14 @@ function Products() {
           </div>
         )}
 
-        {/* EXCHANGE RATE - ADMIN ONLY */}
+        {/* EXCHANGE RATE */}
         {user && (
           <div className="exchange-rate-box">
+
             <div className="exchange-rate-content">
 
               <span className="exchange-rate-label">
-                💵 سعر صرف الدولار
+                سعر التحويل إلى الليرة السورية
               </span>
 
               <div className="exchange-rate-edit">
@@ -467,7 +505,7 @@ function Products() {
                   min="1"
                   value={exchangeRate}
                   onChange={handleExchangeRateChange}
-                  placeholder="أدخل سعر الصرف"
+                  placeholder="أدخل سعر التحويل"
                 />
 
                 <span>ل.س</span>
@@ -478,9 +516,7 @@ function Products() {
                   onClick={saveExchangeRate}
                   disabled={savingRate}
                 >
-                  {savingRate
-                    ? "جاري الحفظ..."
-                    : "حفظ"}
+                  {savingRate ? "جاري الحفظ..." : "حفظ"}
                 </button>
 
                 {rateMessage && (
@@ -500,7 +536,7 @@ function Products() {
           </div>
         )}
 
-        {/* ADD PRODUCT - ADMIN ONLY */}
+        {/* ADD PRODUCT */}
         {user && (
           <button
             className="add-product-btn"
@@ -512,6 +548,7 @@ function Products() {
 
         {/* SORT */}
         <div className="products-sort">
+
           <label htmlFor="sortProducts">
             ترتيب المنتجات:
           </label>
@@ -519,9 +556,7 @@ function Products() {
           <select
             id="sortProducts"
             value={sortOrder}
-            onChange={(e) =>
-              setSortOrder(e.target.value)
-            }
+            onChange={(e) => setSortOrder(e.target.value)}
           >
             <option value="default">
               الترتيب الافتراضي
@@ -535,10 +570,12 @@ function Products() {
               أبجدياً من ي → أ
             </option>
           </select>
+
         </div>
 
         {/* PRODUCTS TABLE */}
         <div className="products-table-container">
+
           <table className="products-table">
 
             <thead>
@@ -547,55 +584,51 @@ function Products() {
                 <th>النوع</th>
                 <th>القياس</th>
                 <th>اللون</th>
-
-                {/* DOLLAR PRICE - ADMIN ONLY */}
-                {user && (
-                  <th>السعر بالدولار</th>
-                )}
-
-                <th>السعر بالسوري</th>
+                <th>السعر بالليرة السورية</th>
                 <th>الكمية</th>
 
-                {/* ACTIONS - ADMIN ONLY */}
-                {user && (
-                  <th>الإجراءات</th>
-                )}
+                {user && <th>الإجراءات</th>}
               </tr>
             </thead>
 
             <tbody>
+
               {sortedProducts.map((product) => (
                 <tr key={product.id}>
 
-                  <td>{product.name}</td>
-                  <td>{product.type}</td>
-                  <td>{product.size}</td>
-                  <td>{product.color}</td>
-
-                  {/* DOLLAR PRICE - ADMIN ONLY */}
-                  {user && (
-                    <td className="price-cell">
-                      $
-                      {Number(
-                        product.price_usd || 0
-                      ).toLocaleString("en-US")}
-                    </td>
-                  )}
-
-                  {/* SYRIAN PRICE - EVERYONE */}
-                  <td className="price-cell">
-                    {getSyrianPrice(product.price_usd)}
-                    {exchangeRate &&
-                      Number(exchangeRate) > 0 && (
-                        <span> ل.س</span>
-                      )}
+                  <td data-label="الاسم">
+                    {product.name}
                   </td>
 
-                  <td>{product.quantity}</td>
+                  <td data-label="النوع">
+                    {product.type}
+                  </td>
 
-                  {/* ACTIONS - ADMIN ONLY */}
+                  <td data-label="القياس">
+                    {product.size}
+                  </td>
+
+                  <td data-label="اللون">
+                    {product.color}
+                  </td>
+
+                  <td
+                    data-label="السعر بالليرة السورية"
+                    className="price-cell"
+                  >
+                    {getSyrianPrice(product.price_usd)}
+                    {getSyrianPrice(product.price_usd) !== "غير محدد"
+                      ? " ل.س"
+                      : ""}
+                  </td>
+
+                  <td data-label="الكمية">
+                    {product.quantity}
+                  </td>
+
                   {user && (
-                    <td>
+                    <td data-label="الإجراءات">
+
                       <div className="table-actions">
 
                         <button
@@ -607,14 +640,13 @@ function Products() {
 
                         <button
                           className="delete-btn"
-                          onClick={() =>
-                            handleDelete(product.id)
-                          }
+                          onClick={() => handleDelete(product.id)}
                         >
                           حذف
                         </button>
 
                       </div>
+
                     </td>
                   )}
 
@@ -624,20 +656,24 @@ function Products() {
               {sortedProducts.length === 0 && (
                 <tr>
                   <td
-                    colSpan={user ? 8 : 6}
+                    colSpan={user ? 7 : 6}
                     className="empty-products"
                   >
                     لا يوجد منتجات
                   </td>
                 </tr>
               )}
+
             </tbody>
           </table>
+
         </div>
+
       </main>
 
-      {/* ADD / EDIT PRODUCT MODAL */}
+      {/* ADD / EDIT MODAL */}
       {(showAddForm || editId !== null) && user && (
+
         <div className="modal-overlay">
 
           <div className="modal">
@@ -706,13 +742,14 @@ function Products() {
                 required
               />
 
+              {/* SYRIAN PRICE */}
               <input
                 type="number"
-                step="0.01"
                 min="0"
-                name="price_usd"
-                placeholder="السعر بالدولار"
-                value={formData.price_usd}
+                step="1"
+                name="price_syp_input"
+                placeholder="السعر بالليرة السورية"
+                value={formData.price_syp_input}
                 onChange={handleChange}
                 required
               />
@@ -736,6 +773,7 @@ function Products() {
               </button>
 
             </form>
+
           </div>
         </div>
       )}

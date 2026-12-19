@@ -3035,3 +3035,238 @@ input {
   max-width: 100%;
   box-sizing: border-box;
 }
+/* =========================================
+   FINAL PRODUCTS TABLE - SYRIAN POUND ONLY
+========================================= */
+
+.products-table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.products-table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.products-table th,
+.products-table td {
+  padding: 13px 8px;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+.products-table th:nth-child(1),
+.products-table td:nth-child(1) { width: 15%; }
+
+.products-table th:nth-child(2),
+.products-table td:nth-child(2) { width: 12%; }
+
+.products-table th:nth-child(3),
+.products-table td:nth-child(3) { width: 18%; }
+
+.products-table th:nth-child(4),
+.products-table td:nth-child(4) { width: 13%; }
+
+/* السعر السوري */
+.products-table th:nth-child(5),
+.products-table td:nth-child(5) {
+  width: 17%;
+}
+
+.products-table th:nth-child(6),
+.products-table td:nth-child(6) {
+  width: 9%;
+}
+
+/* الإجراءات */
+.products-table th:nth-child(7),
+.products-table td:nth-child(7) {
+  width: 16%;
+}
+
+.products-table .price-cell {
+  color: #21834a;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.table-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* =========================================
+   ADMIN MOBILE - PRODUCT CARDS
+========================================= */
+
+@media (max-width: 700px) {
+
+  .products-table-container {
+    overflow: visible !important;
+    border: none;
+    box-shadow: none;
+  }
+
+  .products-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+    border: none;
+  }
+
+  .products-table thead {
+    display: none !important;
+  }
+
+  .products-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .products-table tbody tr {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #eadfd5;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.05);
+  }
+
+  .products-table tbody tr td {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 3px !important;
+    border: none !important;
+    border-bottom: 1px solid #eee !important;
+    text-align: left !important;
+    font-size: 13px;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+
+  .products-table tbody tr td::before {
+    flex: 0 0 auto;
+    color: #5c4033;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* الاسم */
+  .products-table tbody tr td:nth-child(1)::before {
+    content: "الاسم";
+  }
+
+  /* النوع */
+  .products-table tbody tr td:nth-child(2)::before {
+    content: "النوع";
+  }
+
+  /* القياس */
+  .products-table tbody tr td:nth-child(3)::before {
+    content: "القياس";
+  }
+
+  /* اللون */
+  .products-table tbody tr td:nth-child(4)::before {
+    content: "اللون";
+  }
+
+  /* السعر بالليرة السورية */
+  .products-table tbody tr td:nth-child(5)::before {
+    content: "السعر بالليرة";
+  }
+
+  /* الكمية */
+  .products-table tbody tr td:nth-child(6)::before {
+    content: "الكمية";
+  }
+
+  /* الإجراءات للأدمن */
+  .products-table tbody tr td:nth-child(7)::before {
+    content: "الإجراءات";
+  }
+
+  .products-table tbody tr td:nth-child(5) {
+    color: #21834a;
+    font-weight: bold;
+  }
+
+  .products-table tbody tr td:last-child {
+    border-bottom: none !important;
+  }
+
+  .table-actions {
+    display: flex !important;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .edit-btn,
+  .delete-btn {
+    padding: 8px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .products-table tbody tr td.empty-products {
+    display: block !important;
+    text-align: center !important;
+    padding: 20px !important;
+  }
+
+  .products-table tbody tr td.empty-products::before {
+    display: none !important;
+  }
+}
+
+/* =========================================
+   VERY SMALL MOBILE
+========================================= */
+
+@media (max-width: 400px) {
+
+  .products-table tbody tr {
+    padding: 8px;
+  }
+
+  .products-table tbody tr td {
+    font-size: 12px;
+    gap: 7px;
+  }
+
+  .products-table tbody tr td::before {
+    font-size: 11px;
+  }
+
+  .edit-btn,
+  .delete-btn {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}
