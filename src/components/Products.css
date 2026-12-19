@@ -2852,3 +2852,186 @@ input {
   height: auto;
   object-fit: contain;
 }
+/* ==============================
+   PRODUCTS TABLE
+============================== */
+
+.products-table-container {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 25px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  direction: rtl;
+}
+
+.products-table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+  text-align: center;
+  direction: rtl;
+  background: #fff;
+}
+
+/* TABLE HEADER */
+.products-table thead {
+  background: #252525;
+  color: #fff;
+}
+
+.products-table th {
+  padding: 17px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: none;
+}
+
+/* TABLE BODY */
+.products-table td {
+  padding: 15px 12px;
+  font-size: 14px;
+  color: #333;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* ALTERNATE ROWS */
+.products-table tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.products-table tbody tr:hover {
+  background: #fff5f0;
+  transition: 0.2s ease;
+}
+
+/* PRICES */
+.products-table .price-cell {
+  font-weight: 700;
+  color: #16834a;
+  font-size: 14px;
+}
+
+/* ACTIONS */
+.table-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-actions button {
+  border: none;
+  padding: 8px 15px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.edit-btn {
+  background: #e8f0ff;
+  color: #2456a6;
+}
+
+.edit-btn:hover {
+  background: #2456a6;
+  color: #fff;
+}
+
+.delete-btn {
+  background: #ffe8e8;
+  color: #d32f2f;
+}
+
+.delete-btn:hover {
+  background: #d32f2f;
+  color: #fff;
+}
+
+/* EMPTY PRODUCTS */
+.empty-products {
+  text-align: center;
+  padding: 30px !important;
+  color: #888 !important;
+  font-size: 16px !important;
+}
+
+/* ==============================
+   MOBILE
+============================== */
+
+@media (max-width: 768px) {
+  .products-table-container {
+    border-radius: 10px;
+    margin-top: 15px;
+  }
+
+  .products-table {
+    min-width: 700px;
+  }
+
+  .products-table th {
+    padding: 13px 9px;
+    font-size: 13px;
+  }
+
+  .products-table td {
+    padding: 12px 9px;
+    font-size: 12px;
+  }
+
+  .table-actions {
+    gap: 5px;
+  }
+
+  .table-actions button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+/* منع الجدول من توسيع الصفحة */
+.products-table-container {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+/* ضبط عرض الجدول */
+.products-table {
+  width: 100%;
+  min-width: 850px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+/* منع النصوص من توسيع الأعمدة */
+.products-table th,
+.products-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+/* منع الصفحة نفسها من عمل overflow */
+.products-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+/* حاوية المحتوى */
+.products-page > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
