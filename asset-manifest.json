@@ -1,20 +1,16 @@
 {
   "files": {
-    "main.css": "/product-ab/static/css/main.554e34f3.css",
-    "main.js": "/product-ab/static/js/main.a1aa04e9.js",
+    "main.css": "/product-ab/static/css/main.9effb054.css",
+    "main.js": "/product-ab/static/js/main.d92ab0d1.js",
     "static/js/453.3c230a1e.chunk.js": "/product-ab/static/js/453.3c230a1e.chunk.js",
-    "static/media/photo_2026-12-07_17-14-17.jpg": "/product-ab/static/media/photo_2026-12-07_17-14-17.8491edf8221dfcc8476c.jpg",
-    "static/media/photo_2026-12-07_17-14-16.jpg": "/product-ab/static/media/photo_2026-12-07_17-14-16.9db2497aec780fdb0364.jpg",
-    "static/media/s.jpg": "/product-ab/static/media/s.595612aa1607a5e33a3f.jpg",
-    "static/media/photo_2026-12-07_17-14-16 (2).jpg": "/product-ab/static/media/photo_2026-12-07_17-14-16 (2).7ad1bb1620b9da7419a3.jpg",
     "static/media/TT.jpeg": "/product-ab/static/media/TT.7a2452faa559d6e79b99.jpeg",
     "index.html": "/product-ab/index.html",
-    "main.554e34f3.css.map": "/product-ab/static/css/main.554e34f3.css.map",
-    "main.a1aa04e9.js.map": "/product-ab/static/js/main.a1aa04e9.js.map",
+    "main.9effb054.css.map": "/product-ab/static/css/main.9effb054.css.map",
+    "main.d92ab0d1.js.map": "/product-ab/static/js/main.d92ab0d1.js.map",
     "453.3c230a1e.chunk.js.map": "/product-ab/static/js/453.3c230a1e.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.554e34f3.css",
-    "static/js/main.a1aa04e9.js"
+    "static/css/main.9effb054.css",
+    "static/js/main.d92ab0d1.js"
   ]
 }
