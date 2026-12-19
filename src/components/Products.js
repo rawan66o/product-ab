@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -24,7 +25,7 @@ function Products() {
     type: "",
     size: "",
     color: "",
-    price_syp_input: "",
+    price_usd_input: "",
     quantity: "",
   };
 
@@ -32,7 +33,7 @@ function Products() {
 
   const user = localStorage.getItem("user");
 
-  // جلب المنتجات
+  // جلب المنتجات وسعر الصرف
   const getProducts = async () => {
     try {
       setLoading(true);
@@ -146,7 +147,7 @@ function Products() {
     });
   };
 
-  // التحقق من سعر الصرف
+  // تغيير سعر الصرف
   const handleExchangeRateChange = (e) => {
     setExchangeRate(e.target.value);
     setRateMessage("");
@@ -182,13 +183,11 @@ function Products() {
             product.price_syp !== ""
         ) || products[0];
 
-      const response = await axios.patch(
+      await axios.patch(
         `${API_URL}/products/${rateProduct.id}`,
         { price_syp: rate },
         { timeout: 20000 }
       );
-
-      console.log("RATE SAVE RESPONSE:", response.data);
 
       setProducts((prevProducts) =>
         prevProducts.map((product) =>
@@ -256,10 +255,10 @@ function Products() {
     }));
   };
 
-  // التحقق من السعر وسعر التحويل
+  // التحقق من السعر بالدولار
   const validatePrice = () => {
     const rate = Number(exchangeRate);
-    const price = Number(formData.price_syp_input);
+    const price = Number(formData.price_usd_input);
 
     if (!Number.isFinite(rate) || rate <= 0) {
       alert("يرجى تحديد سعر التحويل وحفظه أولاً");
@@ -267,11 +266,11 @@ function Products() {
     }
 
     if (
-      formData.price_syp_input === "" ||
+      formData.price_usd_input === "" ||
       !Number.isFinite(price) ||
       price < 0
     ) {
-      alert("يرجى إدخال سعر صحيح بالليرة السورية");
+      alert("يرجى إدخال سعر صحيح بالدولار");
       return false;
     }
 
@@ -305,11 +304,12 @@ function Products() {
         size: formData.size,
         color: formData.color,
 
-        price_usd:
-          Number(formData.price_syp_input) /
-          Number(exchangeRate),
+        // السعر الأساسي بالدولار
+        price_usd: Number(formData.price_usd_input),
 
+        // سعر الصرف
         price_syp: Number(exchangeRate),
+
         quantity: formData.quantity,
       };
 
@@ -363,8 +363,6 @@ function Products() {
 
   // تعديل منتج
   const handleEdit = (product) => {
-    const rate = Number(exchangeRate);
-
     setEditId(product.id);
 
     setFormData({
@@ -379,9 +377,12 @@ function Products() {
 
       color: product.color || "",
 
-      price_syp_input:
-        Number(product.price_usd || 0) *
-        (rate > 0 ? rate : 0),
+      // عرض السعر الأصلي بالدولار للتعديل
+      price_usd_input:
+        product.price_usd !== undefined &&
+        product.price_usd !== null
+          ? String(product.price_usd)
+          : "",
 
       quantity:
         product.quantity !== undefined &&
@@ -406,11 +407,12 @@ function Products() {
         size: formData.size,
         color: formData.color,
 
-        price_usd:
-          Number(formData.price_syp_input) /
-          Number(exchangeRate),
+        // حفظ السعر بالدولار مباشرة
+        price_usd: Number(formData.price_usd_input),
 
+        // الاحتفاظ بسعر الصرف الحالي
         price_syp: Number(exchangeRate),
+
         quantity: formData.quantity,
       };
 
@@ -497,13 +499,11 @@ function Products() {
       {/* CONTENT */}
       <main className="store-content">
 
-        {/* TITLE */}
         <div className="store-title">
           <h1>منتجاتنا</h1>
           <p>تصفح جميع المنتجات المتوفرة لدينا</p>
         </div>
 
-        {/* ERROR */}
         {error && (
           <div className="products-error">
             {error}
@@ -606,9 +606,12 @@ function Products() {
                 <th>النوع</th>
                 <th>القياس</th>
                 <th>اللون</th>
+
                 {user && <th>السعر بالدولار</th>}
+
                 <th>السعر بالليرة السورية</th>
                 <th>الكمية</th>
+
                 {user && <th>الإجراءات</th>}
               </tr>
             </thead>
@@ -776,17 +779,21 @@ function Products() {
                 required
               />
 
-              {/* SYRIAN PRICE */}
+              {/* USD PRICE */}
               <input
                 type="number"
                 min="0"
-                step="1"
-                name="price_syp_input"
-                placeholder="السعر بالليرة السورية"
-                value={formData.price_syp_input}
+                step="0.01"
+                name="price_usd_input"
+                placeholder="سعر المنتج بالدولار"
+                value={formData.price_usd_input}
                 onChange={handleChange}
                 required
               />
+
+              <small className="input-hint">
+                السعر السوري يُحسب تلقائياً حسب سعر الصرف.
+              </small>
 
               <input
                 type="text"
