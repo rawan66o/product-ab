@@ -489,7 +489,7 @@ function Products() {
               to="/login"
               className="admin-login-btn"
             >
-              🔐 تسجيل دخول الأدمن
+              🔐   الأدمن
             </Link>
           )}
 
