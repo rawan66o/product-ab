@@ -83,12 +83,12 @@ function Dashboard() {
     📊 الكشوف
   </Link>
 
-  <Link
+  {/* <Link
     to="/online-payment"
     className="sidebar-link"
   >
     💳 الدفع الإلكتروني
-  </Link>
+  </Link> */}
     <Link
     to="/diaries"
     className="sidebar-link"
@@ -312,10 +312,10 @@ function App() {
             }
           />
         
-          <Route
+          {/* <Route
   path="/online-payment"
   element={<OnlinePayment />}
-/>
+/> */}
 
           {/* Wrong URL */}
 

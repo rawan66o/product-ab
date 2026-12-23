@@ -464,9 +464,9 @@ function Products() {
 
           <Link to="/checks">الشيكات</Link>
 
-          <Link to="/online-payment">
+          {/* <Link to="/online-payment">
             الدفع الالكتروني
-          </Link>
+          </Link> */}
 
           <a
             href="https://wa.me/963967227179"
