@@ -574,7 +574,7 @@ function Products() {
      {/* قسم العروضات */}
 <section className="offers-section">
 
-  <h2 className="offers-title">🎁 عروضنا المميزة</h2>
+  <h2 className="offers-title">🎁  عروضنا المميزة لاكياس غنى </h2>
 
   <div className="offers-container">
 
@@ -590,7 +590,7 @@ function Products() {
     </div>
 
     <div className="offer-item">
-       <h2>🎁 عروضنا المميزة</h2>
+       <h2>🎁  عروضنا المميزة لاكياس خساره  </h2>
     <p>استفد من عروضنا الخاصة والهدايا المميزة</p>
  
       <img
