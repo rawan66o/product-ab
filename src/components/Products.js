@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./Products.css";
-
+import gh from "./images/photo_2026-12-26_12-20-23.jpg";
+import offer2 from "./images/photo_2026-12-26_12-20-31.jpg";
 function Products() {
   const API_URL = "https://abdbac2-11.onrender.com";
 
@@ -33,7 +34,33 @@ function Products() {
 
   const user = localStorage.getItem("user");
 
-  // جلب المنتجات وسعر الصرف
+  // =========================
+  // العروض الثابتة
+  // =========================
+
+  const offers = [
+    {
+      id: 1,
+      name: "أكياس خسارة",
+      description:
+        "اشتري 150 كيلو واحصل على هدية عبارة عن تخفيض بالسعر.",
+      image: "/offers/khasara.jpg",
+      badge: "عرض خاص 🎁",
+    },
+    {
+      id: 2,
+      name: "أكياس غنى",
+      description:
+        "استمتع بعروضنا المميزة على منتجات أكياس غنى.",
+      image: "/offers/ghina.jpg",
+      badge: "عرض مميز ✨",
+    },
+  ];
+
+  // =========================
+  // جلب المنتجات
+  // =========================
+
   const getProducts = async () => {
     try {
       setLoading(true);
@@ -89,7 +116,10 @@ function Products() {
     getProducts();
   }, []);
 
+  // =========================
   // ترتيب المنتجات
+  // =========================
+
   const sortedProducts = [...products].sort((a, b) => {
     const nameA = String(a.name || "").trim();
     const nameB = String(b.name || "").trim();
@@ -105,7 +135,10 @@ function Products() {
     return 0;
   });
 
-  // تنسيق السعر بالدولار
+  // =========================
+  // تنسيق الأسعار
+  // =========================
+
   const getUsdPrice = (priceUsd) => {
     const usd = Number(priceUsd);
 
@@ -125,7 +158,6 @@ function Products() {
     });
   };
 
-  // حساب السعر بالليرة السورية
   const getSyrianPrice = (priceUsd) => {
     const usd = Number(priceUsd);
     const rate = Number(exchangeRate);
@@ -147,13 +179,19 @@ function Products() {
     });
   };
 
+  // =========================
   // تغيير سعر الصرف
+  // =========================
+
   const handleExchangeRateChange = (e) => {
     setExchangeRate(e.target.value);
     setRateMessage("");
   };
 
+  // =========================
   // حفظ سعر الصرف
+  // =========================
+
   const saveExchangeRate = async () => {
     const rate = Number(exchangeRate);
 
@@ -217,7 +255,10 @@ function Products() {
     }
   };
 
+  // =========================
   // تغيير حقول النموذج
+  // =========================
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -255,7 +296,10 @@ function Products() {
     }));
   };
 
-  // التحقق من السعر بالدولار
+  // =========================
+  // التحقق من السعر
+  // =========================
+
   const validatePrice = () => {
     const rate = Number(exchangeRate);
     const price = Number(formData.price_usd_input);
@@ -277,21 +321,26 @@ function Products() {
     return true;
   };
 
-  // فتح نموذج الإضافة
+  // =========================
+  // فتح وإغلاق النموذج
+  // =========================
+
   const openAddForm = () => {
-    setFormData(emptyForm);
+    setFormData({ ...emptyForm });
     setEditId(null);
     setShowAddForm(true);
   };
 
-  // إغلاق النموذج
   const closeForm = () => {
     setShowAddForm(false);
     setEditId(null);
-    setFormData(emptyForm);
+    setFormData({ ...emptyForm });
   };
 
+  // =========================
   // إضافة منتج
+  // =========================
+
   const handleAdd = async (e) => {
     e.preventDefault();
 
@@ -303,13 +352,8 @@ function Products() {
         type: formData.type,
         size: formData.size,
         color: formData.color,
-
-        // السعر الأساسي بالدولار
         price_usd: Number(formData.price_usd_input),
-
-        // سعر الصرف
         price_syp: Number(exchangeRate),
-
         quantity: formData.quantity,
       };
 
@@ -333,7 +377,10 @@ function Products() {
     }
   };
 
+  // =========================
   // حذف منتج
+  // =========================
+
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "هل أنت متأكد من حذف هذا المنتج؟"
@@ -361,7 +408,10 @@ function Products() {
     }
   };
 
+  // =========================
   // تعديل منتج
+  // =========================
+
   const handleEdit = (product) => {
     setEditId(product.id);
 
@@ -377,7 +427,6 @@ function Products() {
 
       color: product.color || "",
 
-      // عرض السعر الأصلي بالدولار للتعديل
       price_usd_input:
         product.price_usd !== undefined &&
         product.price_usd !== null
@@ -394,7 +443,10 @@ function Products() {
     setShowAddForm(true);
   };
 
+  // =========================
   // حفظ التعديل
+  // =========================
+
   const handleUpdate = async (e) => {
     e.preventDefault();
 
@@ -406,13 +458,8 @@ function Products() {
         type: formData.type,
         size: formData.size,
         color: formData.color,
-
-        // حفظ السعر بالدولار مباشرة
         price_usd: Number(formData.price_usd_input),
-
-        // الاحتفاظ بسعر الصرف الحالي
         price_syp: Number(exchangeRate),
-
         quantity: formData.quantity,
       };
 
@@ -439,19 +486,27 @@ function Products() {
     }
   };
 
-  // التحميل
+  // =========================
+  // شاشة التحميل
+  // =========================
+
   if (loading) {
     return (
-      <div className="loading">
+      <div className="loading" dir="rtl">
         جاري تحميل المنتجات...
       </div>
     );
   }
 
+  // =========================
+  // الصفحة الرئيسية
+  // =========================
+
   return (
     <div className="store-page" dir="rtl">
 
       {/* NAVBAR */}
+
       <nav className="store-navbar">
 
         <div className="store-logo">
@@ -460,13 +515,13 @@ function Products() {
 
         <div className="store-links">
 
-          <Link to="/products">المنتجات</Link>
+          <Link to="/products">
+            المنتجات
+          </Link>
 
-          <Link to="/checks">الشيكات</Link>
-
-          {/* <Link to="/online-payment">
-            الدفع الالكتروني
-          </Link> */}
+          <Link to="/checks">
+            الشيكات
+          </Link>
 
           <a
             href="https://wa.me/963967227179"
@@ -489,14 +544,16 @@ function Products() {
               to="/login"
               className="admin-login-btn"
             >
-              🔐   الأدمن
+              🔐 الأدمن
             </Link>
           )}
 
         </div>
+
       </nav>
 
       {/* CONTENT */}
+
       <main className="store-content">
 
         <div className="store-title">
@@ -510,7 +567,45 @@ function Products() {
           </div>
         )}
 
-        {/* EXCHANGE RATE */}
+        {/* =========================
+            قسم العروضات
+        ========================= */}
+
+     {/* قسم العروضات */}
+<section className="offers-section">
+
+  <h2 className="offers-title">🎁 عروضنا المميزة</h2>
+
+  <div className="offers-container">
+
+   
+
+    <div className="offer-item"> <h2>🎁 عروضنا المميزة</h2>
+    <p>استفد من عروضنا الخاصة والهدايا المميزة</p>
+ 
+      <img
+        src={gh}
+        alt="عرض أكياس خسارة"
+      />
+    </div>
+
+    <div className="offer-item">
+       <h2>🎁 عروضنا المميزة</h2>
+    <p>استفد من عروضنا الخاصة والهدايا المميزة</p>
+ 
+      <img
+        src={offer2}
+        alt="عرض أكياس غنى"
+      />
+    </div>
+
+  </div>
+
+</section>
+        {/* =========================
+            سعر الصرف
+        ========================= */}
+
         {user && (
           <div className="exchange-rate-box">
 
@@ -554,11 +649,14 @@ function Products() {
                 )}
 
               </div>
+
             </div>
+
           </div>
         )}
 
-        {/* ADD PRODUCT */}
+        {/* إضافة منتج */}
+
         {user && (
           <button
             className="add-product-btn"
@@ -568,7 +666,8 @@ function Products() {
           </button>
         )}
 
-        {/* SORT */}
+        {/* ترتيب المنتجات */}
+
         <div className="products-sort">
 
           <label htmlFor="sortProducts">
@@ -591,11 +690,13 @@ function Products() {
             <option value="desc">
               أبجدياً من ي → أ
             </option>
+
           </select>
 
         </div>
 
-        {/* PRODUCTS TABLE */}
+        {/* جدول المنتجات */}
+
         <div className="products-table-container">
 
           <table className="products-table">
@@ -702,13 +803,17 @@ function Products() {
               )}
 
             </tbody>
+
           </table>
 
         </div>
 
       </main>
 
-      {/* ADD / EDIT MODAL */}
+      {/* =========================
+          نافذة الإضافة والتعديل
+      ========================= */}
+
       {(showAddForm || editId !== null) && user && (
 
         <div className="modal-overlay">
@@ -779,7 +884,6 @@ function Products() {
                 required
               />
 
-              {/* USD PRICE */}
               <input
                 type="number"
                 min="0"
@@ -816,6 +920,7 @@ function Products() {
             </form>
 
           </div>
+
         </div>
       )}
 

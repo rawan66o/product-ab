@@ -3477,3 +3477,98 @@ input {
     font-size: 11px;
   }
 }
+
+/* =========================
+   قسم العروضات
+========================= */
+
+.offers-section {
+  width: 100%;
+  margin: 35px auto;
+  padding: 25px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(74, 47, 32, 0.08);
+}
+
+.offers-title {
+  text-align: center;
+  color: #6b4226;
+  font-size: 28px;
+  margin: 0 0 25px;
+}
+
+.offers-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  width: 100%;
+}
+
+.offer-item {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #f5f1eb;
+  border: 1px solid #ead8c7;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.offer-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.offer-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* التابلت */
+
+@media (max-width: 768px) {
+  .offers-section {
+    padding: 18px;
+  }
+
+  .offers-container {
+    gap: 15px;
+  }
+
+  .offers-title {
+    font-size: 24px;
+  }
+}
+
+/* الموبايل */
+
+@media (max-width: 500px) {
+  .offers-section {
+    padding: 12px;
+    margin: 22px auto;
+    border-radius: 13px;
+  }
+
+  .offers-title {
+    font-size: 22px;
+    margin-bottom: 17px;
+  }
+
+  .offers-container {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .offer-item {
+    border-radius: 12px;
+  }
+
+  .offer-item img {
+    aspect-ratio: 4 / 5;
+    object-fit: contain;
+  }
+}
