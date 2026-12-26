@@ -1,18 +1,18 @@
 {
   "files": {
     "main.css": "/product-ab/static/css/main.9eb7dd5b.css",
-    "main.js": "/product-ab/static/js/main.5a259c7a.js",
+    "main.js": "/product-ab/static/js/main.c983642e.js",
     "static/js/453.3c230a1e.chunk.js": "/product-ab/static/js/453.3c230a1e.chunk.js",
     "static/media/photo_2026-12-26_12-20-31.jpg": "/product-ab/static/media/photo_2026-12-26_12-20-31.71449fc4a2595140fab3.jpg",
     "static/media/photo_2026-12-26_12-20-23.jpg": "/product-ab/static/media/photo_2026-12-26_12-20-23.005762d04a879a55ad4b.jpg",
     "static/media/TT.jpeg": "/product-ab/static/media/TT.7a2452faa559d6e79b99.jpeg",
     "index.html": "/product-ab/index.html",
     "main.9eb7dd5b.css.map": "/product-ab/static/css/main.9eb7dd5b.css.map",
-    "main.5a259c7a.js.map": "/product-ab/static/js/main.5a259c7a.js.map",
+    "main.c983642e.js.map": "/product-ab/static/js/main.c983642e.js.map",
     "453.3c230a1e.chunk.js.map": "/product-ab/static/js/453.3c230a1e.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.9eb7dd5b.css",
-    "static/js/main.5a259c7a.js"
+    "static/js/main.c983642e.js"
   ]
 }
