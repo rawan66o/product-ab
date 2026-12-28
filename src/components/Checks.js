@@ -7,6 +7,7 @@ import "./Checks.css";
 const API_URL = "https://abdbac2-10.onrender.com/checks";
 const ARCHIVE_API_URL = "https://abdbac2-10.onrender.com/archivedChecks";
 const DAILY_API_URL = "https://abdbac2-10.onrender.com/daily";
+const DEBTS_API_URL = "https://abdbac2-10.onrender.com/debts";
 
 // =====================================================
 // عنصر بضاعة فارغ
@@ -958,6 +959,64 @@ function Checks() {
     }
   };
 
+  // مزامنة الديون تلقائياً مع كشف البيع والشراء
+  // البيع غير المقبوض = دين زبون، والشراء غير المدفوع = دين مورد
+  const syncDebtFromCheck = async (check) => {
+    const checkType = getCheckTypeValue(check?.type);
+    const paymentStatus = String(check?.paymentStatus || "").trim();
+
+    const isUnpaidSale =
+      checkType === "بيع" && paymentStatus === "غير مقبوض";
+    const isUnpaidPurchase =
+      checkType === "شراء" && paymentStatus === "غير مدفوع";
+
+    const response = await axios.get(DEBTS_API_URL);
+    const debtRecords = Array.isArray(response.data) ? response.data : [];
+    const linkedDebt = debtRecords.find(
+      (debt) => String(debt.linkedCheckId ?? "") === String(check.id)
+    );
+
+    if (!isUnpaidSale && !isUnpaidPurchase) {
+      if (linkedDebt) {
+        await axios.delete(`${DEBTS_API_URL}/${linkedDebt.id}`);
+      }
+      return;
+    }
+
+    const debtData = {
+      personName: check.customerName || check.recipientName || "",
+      date: check.date || new Date().toISOString().split("T")[0],
+      checkNumber: String(check.checkNumber || ""),
+      debtType: isUnpaidPurchase ? "supplier" : "customer",
+      amountUsd: Number(check.totalAmountUsd || 0),
+      amountSyp: Number(check.totalAmountSyp || 0),
+      linkedCheckId: String(check.id),
+      source: "check",
+    };
+
+    if (linkedDebt) {
+      await axios.patch(`${DEBTS_API_URL}/${linkedDebt.id}`, debtData);
+    } else {
+      await axios.post(DEBTS_API_URL, {
+        id: `check-debt-${check.id}`,
+        ...debtData,
+      });
+    }
+  };
+
+  // حذف الدين المرتبط بكشف محدد فقط
+  const deleteLinkedDebt = async (checkId) => {
+    const response = await axios.get(DEBTS_API_URL);
+    const debtRecords = Array.isArray(response.data) ? response.data : [];
+    const linkedDebts = debtRecords.filter(
+      (debt) => String(debt.linkedCheckId ?? "") === String(checkId)
+    );
+
+    await Promise.all(
+      linkedDebts.map((debt) => axios.delete(`${DEBTS_API_URL}/${debt.id}`))
+    );
+  };
+
   // حذف حركات اليوميات المرتبطة بكشف فقط، مع الحفاظ على الحركات اليدوية
   const deleteLinkedDaily = async (checkId) => {
     const response = await axios.get(DAILY_API_URL);
@@ -1451,6 +1510,12 @@ function Checks() {
         console.error("تعذرت إضافة الحركة إلى اليوميات:", dailyError);
       }
 
+      try {
+        await syncDebtFromCheck(response.data);
+      } catch (debtError) {
+        console.error("تعذرت مزامنة الدين المرتبط بالكشف:", debtError);
+      }
+
       closeForm();
       alert(
         dailySynced
@@ -1533,6 +1598,12 @@ function Checks() {
       } catch (dailyError) {
         dailyDeleted = false;
         console.error("تعذر حذف حركة اليوميات المرتبطة:", dailyError);
+      }
+
+      try {
+        await deleteLinkedDebt(id);
+      } catch (debtError) {
+        console.error("تعذر حذف الدين المرتبط بالكشف:", debtError);
       }
 
       alert(
@@ -1771,6 +1842,12 @@ function Checks() {
       } catch (dailyError) {
         dailySynced = false;
         console.error("تعذر تحديث اليومية:", dailyError);
+      }
+
+      try {
+        await syncDebtFromCheck({ ...response.data, id: editId });
+      } catch (debtError) {
+        console.error("تعذر تحديث الدين المرتبط بالكشف:", debtError);
       }
 
       closeForm();
