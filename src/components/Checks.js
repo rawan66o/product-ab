@@ -893,6 +893,14 @@ function Checks() {
 
         setChecks(normalized);
 
+        // عند فتح صفحة الكشوف: مزامنة جميع الكشوف القديمة والجديدة
+        // حتى لا تبقى الديون السابقة خارج صفحة الديون.
+        try {
+          await syncAllDebtsFromChecks(normalized);
+        } catch (debtSyncError) {
+          console.error("تعذرت المزامنة الشاملة لديون الكشوف:", debtSyncError);
+        }
+
       } else {
 
         setChecks([]);
@@ -1001,6 +1009,60 @@ function Checks() {
         id: `check-debt-${check.id}`,
         ...debtData,
       });
+    }
+  };
+
+  // مزامنة شاملة لكل الكشوف عند فتح الصفحة، مع منع تكرار الديون.
+  // نقرأ الديون مرة واحدة ثم نعالج الكشوف بالتتابع لتجنب إنشاء سجلات مكررة.
+  const syncAllDebtsFromChecks = async (allChecks = []) => {
+    const response = await axios.get(DEBTS_API_URL);
+    const debtRecords = Array.isArray(response.data) ? response.data : [];
+
+    for (const check of allChecks) {
+      if (check?.id === undefined || check?.id === null || check?.id === "") {
+        continue;
+      }
+
+      const checkId = String(check.id);
+      const checkType = getCheckTypeValue(check?.type);
+      const paymentStatus = String(check?.paymentStatus || "").trim();
+      const isUnpaidSale = checkType === "بيع" && paymentStatus === "غير مقبوض";
+      const isUnpaidPurchase = checkType === "شراء" && paymentStatus === "غير مدفوع";
+
+      const linkedDebts = debtRecords.filter(
+        (debt) => String(debt.linkedCheckId ?? "") === checkId
+      );
+
+      if (!isUnpaidSale && !isUnpaidPurchase) {
+        for (const debt of linkedDebts) {
+          await axios.delete(`${DEBTS_API_URL}/${debt.id}`);
+        }
+        continue;
+      }
+
+      const debtData = {
+        personName: check.customerName || check.recipientName || "",
+        date: check.date || new Date().toISOString().split("T")[0],
+        checkNumber: String(check.checkNumber || ""),
+        debtType: isUnpaidPurchase ? "supplier" : "customer",
+        amountUsd: Number(check.totalAmountUsd || 0),
+        amountSyp: Number(check.totalAmountSyp || 0),
+        linkedCheckId: checkId,
+        source: "check",
+      };
+
+      if (linkedDebts.length > 0) {
+        const [mainDebt, ...duplicateDebts] = linkedDebts;
+        await axios.patch(`${DEBTS_API_URL}/${mainDebt.id}`, debtData);
+        for (const duplicate of duplicateDebts) {
+          await axios.delete(`${DEBTS_API_URL}/${duplicate.id}`);
+        }
+      } else {
+        await axios.post(DEBTS_API_URL, {
+          id: `check-debt-${checkId}`,
+          ...debtData,
+        });
+      }
     }
   };
 
