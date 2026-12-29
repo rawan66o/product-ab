@@ -38,24 +38,24 @@ function Products() {
   // العروض الثابتة
   // =========================
 
-  const offers = [
-    {
-      id: 1,
-      name: "أكياس خسارة",
-      description:
-        "اشتري 150 كيلو واحصل على هدية عبارة عن تخفيض بالسعر.",
-      image: "/offers/khasara.jpg",
-      badge: "عرض خاص 🎁",
-    },
-    {
-      id: 2,
-      name: "أكياس غنى",
-      description:
-        "استمتع بعروضنا المميزة على منتجات أكياس غنى.",
-      image: "/offers/ghina.jpg",
-      badge: "عرض مميز ✨",
-    },
-  ];
+  // const offers = [
+  //   {
+  //     id: 1,
+  //     name: "أكياس خسارة",
+  //     description:
+  //       "اشتري 150 كيلو واحصل على هدية عبارة عن تخفيض بالسعر.",
+  //     image: "/offers/khasara.jpg",
+  //     badge: "عرض خاص 🎁",
+  //   },
+  //   {
+  //     id: 2,
+  //     name: "أكياس غنى",
+  //     description:
+  //       "استمتع بعروضنا المميزة على منتجات أكياس غنى.",
+  //     image: "/offers/ghina.jpg",
+  //     badge: "عرض مميز ✨",
+  //   },
+  // ];
 
   // =========================
   // جلب المنتجات
@@ -572,7 +572,7 @@ function Products() {
         ========================= */}
 
      {/* قسم العروضات */}
-<section className="offers-section">
+{/* <section className="offers-section">
 
   <h2 className="offers-title">🎁  عروضنا المميزة   </h2>
 
@@ -601,7 +601,7 @@ function Products() {
 
   </div>
 
-</section>
+</section> */}
         {/* =========================
             سعر الصرف
         ========================= */}
