@@ -3408,3 +3408,23 @@
   }
 
 }
+.btn-print {
+  background: #4a2f20;
+  color: #fff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.btn-print:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.pdf-content {
+  background: #fff;
+  color: #222;
+  direction: rtl;
+}
