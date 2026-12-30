@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -55,14 +54,13 @@ const formatNumber = (value) => {
     : formattedInteger;
 };
 
-const removeCommas = (value) =>
-  String(value || "").replace(/,/g, "");
+const removeCommas = (value) => String(value || "").replace(/,/g, "");
 
 const toNumber = (value) => {
   const cleaned = removeCommas(value);
   if (cleaned === "") return 0;
   const number = Number(cleaned);
-  return isNaN(number) ? 0 : number;
+  return Number.isNaN(number) ? 0 : number;
 };
 
 const calculateTotalUsd = (items = []) =>
@@ -113,13 +111,15 @@ const normalizeCheck = (check) => {
 
   return {
     ...common,
-    items: [{
-      productType: check.productType || "",
-      specifications: check.specifications || "",
-      quantity: check.quantity ?? "",
-      priceUsd: check.price ?? "",
-      priceSyp: check.priceSyp ?? "",
-    }],
+    items: [
+      {
+        productType: check.productType || "",
+        specifications: check.specifications || "",
+        quantity: check.quantity ?? "",
+        priceUsd: check.price ?? "",
+        priceSyp: check.priceSyp ?? "",
+      },
+    ],
   };
 };
 
@@ -139,17 +139,19 @@ const getCheckSign = (check) =>
 const calculateCustomerTotalUsd = (customerChecks = []) =>
   customerChecks.reduce((total, check) => {
     const normalized = normalizeCheck(check);
-    return total +
-      calculateTotalUsd(normalized.items || []) *
-      getCheckSign(normalized);
+    return (
+      total +
+      calculateTotalUsd(normalized.items || []) * getCheckSign(normalized)
+    );
   }, 0);
 
 const calculateCustomerTotalSyp = (customerChecks = []) =>
   customerChecks.reduce((total, check) => {
     const normalized = normalizeCheck(check);
-    return total +
-      calculateTotalSyp(normalized.items || []) *
-      getCheckSign(normalized);
+    return (
+      total +
+      calculateTotalSyp(normalized.items || []) * getCheckSign(normalized)
+    );
   }, 0);
 
 // =====================================================
@@ -187,11 +189,7 @@ function CheckForm({
             )}
           </div>
 
-          <button
-            type="button"
-            className="close-modal"
-            onClick={closeForm}
-          >
+          <button type="button" className="close-modal" onClick={closeForm}>
             ×
           </button>
         </div>
@@ -283,8 +281,8 @@ function CheckForm({
 
           {formData.type === "مرتجع" && (
             <div className="return-info-box">
-              <strong>مرتجع عن الكشف:</strong>{" "}
-              #{formData.returnForCheckNumber || "-"}
+              <strong>مرتجع عن الكشف:</strong> #
+              {formData.returnForCheckNumber || "-"}
               <small>قيمة هذا الكشف ستُطرح من حساب الزبون.</small>
             </div>
           )}
@@ -331,11 +329,7 @@ function CheckForm({
 
           <div className="form-section-title items-title">
             <span>مواد الكشف</span>
-            <button
-              type="button"
-              className="add-item-btn"
-              onClick={addItem}
-            >
+            <button type="button" className="add-item-btn" onClick={addItem}>
               + إضافة مادة
             </button>
           </div>
@@ -376,7 +370,11 @@ function CheckForm({
                       type="text"
                       value={item.specifications}
                       onChange={(e) =>
-                        handleItemChange(index, "specifications", e.target.value)
+                        handleItemChange(
+                          index,
+                          "specifications",
+                          e.target.value
+                        )
                       }
                       placeholder="النوع - القياس - اللون"
                     />
@@ -455,11 +453,7 @@ function CheckForm({
             <button type="submit" className="btn btn-save">
               {editMode ? "حفظ التعديل" : "إضافة الكشف"}
             </button>
-            <button
-              type="button"
-              className="btn btn-cancel"
-              onClick={closeForm}
-            >
+            <button type="button" className="btn btn-cancel" onClick={closeForm}>
               إلغاء
             </button>
           </div>
@@ -484,9 +478,31 @@ function Checks() {
   const [selectedCustomer, setSelectedCustomer] = useState("");
   const [openedCheck, setOpenedCheck] = useState(null);
 
-  // مرجع تفاصيل الكشف التي سيتم تحويلها إلى PDF
   const checkPdfRef = useRef(null);
+  const pdfWrapperRef = useRef(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfScale, setPdfScale] = useState(1);
+
+  // =====================================================
+  // ضبط مقياس المعاينة لمنع الـ Overflow
+  // =====================================================
+
+  useEffect(() => {
+    if (!openedCheck || !pdfWrapperRef.current) return;
+
+    const PDF_BASE_WIDTH = 794;
+    const updateScale = () => {
+      const containerWidth = pdfWrapperRef.current?.clientWidth || PDF_BASE_WIDTH;
+      const availableWidth = Math.max(260, containerWidth - 24);
+      setPdfScale(Math.min(1, availableWidth / PDF_BASE_WIDTH));
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(pdfWrapperRef.current);
+
+    return () => observer.disconnect();
+  }, [openedCheck]);
 
   // =====================================================
   // تنزيل الكشف PDF
@@ -495,27 +511,36 @@ function Checks() {
   const handleDownloadPdf = async () => {
     if (!checkPdfRef.current || downloadingPdf) return;
 
+    const element = checkPdfRef.current;
+    const prevTransform = element.style.transform;
+    const prevTransformOrigin = element.style.transformOrigin;
+    const prevMarginBottom = element.style.marginBottom;
+
     try {
       setDownloadingPdf(true);
 
-      const element = checkPdfRef.current;
+      // إرجاع العنصر للأبعاد الحقيقية لصفحة A4 قبل التصوير
+      element.style.transform = "none";
+      element.style.transformOrigin = "top right";
+      element.style.marginBottom = "0px";
 
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
         backgroundColor: "#ffffff",
         logging: false,
+        scrollX: 0,
         scrollY: 0,
+        width: element.scrollWidth,
         windowWidth: element.scrollWidth,
       });
 
       const pdf = new jsPDF("p", "mm", "a4");
-      const margin = 10;
-      const pageWidth = 210 - margin * 2;
-      const pageHeight = 297 - margin * 2;
+      const pageWidthMm = 210;
+      const pageHeightMm = 297;
 
-      const pxPerMm = canvas.width / pageWidth;
-      const pageCanvasHeight = Math.floor(pageHeight * pxPerMm);
+      const pxPerMm = canvas.width / pageWidthMm;
+      const pageCanvasHeight = Math.floor(pageHeightMm * pxPerMm);
 
       let position = 0;
       let pageNumber = 0;
@@ -531,7 +556,6 @@ function Checks() {
         pageCanvas.height = currentHeight;
 
         const context = pageCanvas.getContext("2d");
-
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
 
@@ -551,16 +575,8 @@ function Checks() {
 
         if (pageNumber > 0) pdf.addPage();
 
-        const imageHeight = currentHeight / pxPerMm;
-
-        pdf.addImage(
-          imageData,
-          "PNG",
-          margin,
-          margin,
-          pageWidth,
-          imageHeight
-        );
+        const imageHeightMm = currentHeight / pxPerMm;
+        pdf.addImage(imageData, "PNG", 0, 0, pageWidthMm, imageHeightMm);
 
         position += currentHeight;
         pageNumber++;
@@ -572,6 +588,9 @@ function Checks() {
       console.error("PDF download error:", err);
       alert("حدث خطأ أثناء تنزيل ملف PDF");
     } finally {
+      element.style.transform = prevTransform;
+      element.style.transformOrigin = prevTransformOrigin;
+      element.style.marginBottom = prevMarginBottom;
       setDownloadingPdf(false);
     }
   };
@@ -634,7 +653,7 @@ function Checks() {
       const parts = cleanValue.split(".");
 
       if (parts.length > 2) {
-        cleanValue = parts[0] + "." + parts.slice(1).join("");
+        cleanValue = `${parts[0]}.${parts.slice(1).join("")}`;
       }
 
       setFormData((prev) => ({
@@ -659,7 +678,7 @@ function Checks() {
       const parts = cleanValue.split(".");
 
       if (parts.length > 2) {
-        cleanValue = parts[0] + "." + parts.slice(1).join("");
+        cleanValue = `${parts[0]}.${parts.slice(1).join("")}`;
       }
 
       cleanValue = formatNumber(cleanValue);
@@ -703,8 +722,7 @@ function Checks() {
     const previousCustomerCheck = checks.find(
       (check) =>
         String(check.customerName || "").trim() ===
-          String(customerName || "").trim() &&
-        check.phone
+          String(customerName || "").trim() && check.phone
     );
 
     const defaultType = "شراء";
@@ -736,7 +754,7 @@ function Checks() {
   const generateId = () => {
     const numericIds = checks
       .map((check) => Number(check.id))
-      .filter((id) => !isNaN(id));
+      .filter((id) => !Number.isNaN(id));
 
     return numericIds.length > 0
       ? String(Math.max(...numericIds) + 1)
@@ -919,18 +937,18 @@ function Checks() {
     try {
       const updatedCheck = prepareCheckData();
 
-      const response = await axios.put(
-        `${API_URL}/${editId}`,
-        updatedCheck
-      );
+      const response = await axios.put(`${API_URL}/${editId}`, updatedCheck);
+      const normalizedUpdated = normalizeCheck(response.data);
 
       setChecks((prev) =>
         prev.map((check) =>
-          String(check.id) === String(editId)
-            ? normalizeCheck(response.data)
-            : check
+          String(check.id) === String(editId) ? normalizedUpdated : check
         )
       );
+
+      if (openedCheck && String(openedCheck.id) === String(editId)) {
+        setOpenedCheck(normalizedUpdated);
+      }
 
       closeForm();
       alert("تم تعديل الكشف بنجاح");
@@ -1025,15 +1043,13 @@ function Checks() {
   const getCustomerChecks = (customerName) =>
     filteredChecks.filter(
       (check) =>
-        String(check.customerName || "").trim() ===
-        String(customerName).trim()
+        String(check.customerName || "").trim() === String(customerName).trim()
     );
 
   const getCustomerResidence = (customerName) => {
     const customerCheck = checks.find(
       (check) =>
-        String(check.customerName || "").trim() ===
-        String(customerName).trim()
+        String(check.customerName || "").trim() === String(customerName).trim()
     );
 
     return customerCheck?.residence || "";
@@ -1043,8 +1059,7 @@ function Checks() {
     const customerCheck = checks.find(
       (check) =>
         String(check.customerName || "").trim() ===
-          String(customerName).trim() &&
-        check.phone
+          String(customerName).trim() && check.phone
     );
 
     return customerCheck?.phone || "";
@@ -1060,32 +1075,6 @@ function Checks() {
 
   return (
     <div className="checks-page">
-      <style>{`
-        .btn-print {
-          background: #4a2f20;
-          color: #fff;
-          border: none;
-          padding: 10px 18px;
-          border-radius: 8px;
-          cursor: pointer;
-          font-size: 14px;
-        }
-
-        .btn-print:disabled {
-          opacity: 0.6;
-          cursor: wait;
-        }
-
-        .check-view-modal {
-          direction: rtl;
-        }
-
-        .pdf-content {
-          background: #fff;
-          color: #222;
-        }
-      `}</style>
-
       <nav className="store-navbar">
         <div className="store-logo">متجري</div>
         <div className="store-links">
@@ -1102,10 +1091,7 @@ function Checks() {
             <p>يمكن للزبون الواحد امتلاك عدة كشوف</p>
           </div>
 
-          <button
-            className="btn btn-add"
-            onClick={() => openAddForm("")}
-          >
+          <button className="btn btn-add" onClick={() => openAddForm("")}>
             + إضافة كشف
           </button>
         </div>
@@ -1133,7 +1119,9 @@ function Checks() {
 
           <button
             type="button"
-            className={`filter-btn ${filterType === "purchase" ? "active" : ""}`}
+            className={`filter-btn ${
+              filterType === "purchase" ? "active" : ""
+            }`}
             onClick={() => setFilterType("purchase")}
           >
             كشوف الشراء
@@ -1208,10 +1196,26 @@ function Checks() {
 
         {!loading && (
           <div className="filter-result-info">
-            {filterType === "all" && <>جميع الكشوف: <strong>{filteredChecks.length}</strong></>}
-            {filterType === "sale" && <>كشوف البيع: <strong>{filteredChecks.length}</strong></>}
-            {filterType === "purchase" && <>كشوف الشراء: <strong>{filteredChecks.length}</strong></>}
-            {filterType === "return" && <>المرتجعات: <strong>{filteredChecks.length}</strong></>}
+            {filterType === "all" && (
+              <>
+                جميع الكشوف: <strong>{filteredChecks.length}</strong>
+              </>
+            )}
+            {filterType === "sale" && (
+              <>
+                كشوف البيع: <strong>{filteredChecks.length}</strong>
+              </>
+            )}
+            {filterType === "purchase" && (
+              <>
+                كشوف الشراء: <strong>{filteredChecks.length}</strong>
+              </>
+            )}
+            {filterType === "return" && (
+              <>
+                المرتجعات: <strong>{filteredChecks.length}</strong>
+              </>
+            )}
           </div>
         )}
 
@@ -1241,7 +1245,6 @@ function Checks() {
 
               const customerTotalUsd =
                 calculateCustomerTotalUsd(customerChecks);
-
               const customerTotalSyp =
                 calculateCustomerTotalSyp(customerChecks);
 
@@ -1288,12 +1291,16 @@ function Checks() {
                     <div className="customer-total-values">
                       <div className="customer-total-item usd-total">
                         <span>الإجمالي بالدولار</span>
-                        <strong>$ {formatNumber(customerTotalUsd.toFixed(2))}</strong>
+                        <strong>
+                          $ {formatNumber(customerTotalUsd.toFixed(2))}
+                        </strong>
                       </div>
 
                       <div className="customer-total-item syp-total">
                         <span>الإجمالي بالسوري</span>
-                        <strong>{formatNumber(customerTotalSyp.toFixed(0))} ل.س</strong>
+                        <strong>
+                          {formatNumber(customerTotalSyp.toFixed(0))} ل.س
+                        </strong>
                       </div>
                     </div>
                   </div>
@@ -1329,7 +1336,8 @@ function Checks() {
 
                           {type === "مرتجع" && (
                             <div className="return-reference">
-                              ↩️ مرتجع عن الكشف رقم #{check.returnForCheckNumber || "-"}
+                              ↩️ مرتجع عن الكشف رقم #
+                              {check.returnForCheckNumber || "-"}
                             </div>
                           )}
 
@@ -1371,11 +1379,15 @@ function Checks() {
                           <div className="check-amount">
                             <div>
                               <span>الإجمالي بالدولار</span>
-                              <strong>$ {formatNumber(totalUsd.toFixed(2))}</strong>
+                              <strong>
+                                $ {formatNumber(totalUsd.toFixed(2))}
+                              </strong>
                             </div>
                             <div>
                               <span>الإجمالي بالسوري</span>
-                              <strong>{formatNumber(totalSyp.toFixed(0))} ل.س</strong>
+                              <strong>
+                                {formatNumber(totalSyp.toFixed(0))} ل.س
+                              </strong>
                             </div>
                           </div>
 
@@ -1391,14 +1403,16 @@ function Checks() {
                           </div>
 
                           <div className="card-products">
-                            {normalized.items?.slice(0, 2).map((item, index) => (
-                              <div className="card-product-row" key={index}>
-                                <strong>{item.productType || "-"}</strong>
-                                <span>
-                                  العدد: {formatNumber(item.quantity) || "-"}
-                                </span>
-                              </div>
-                            ))}
+                            {normalized.items
+                              ?.slice(0, 2)
+                              .map((item, index) => (
+                                <div className="card-product-row" key={index}>
+                                  <strong>{item.productType || "-"}</strong>
+                                  <span>
+                                    العدد: {formatNumber(item.quantity) || "-"}
+                                  </span>
+                                </div>
+                              ))}
 
                             {normalized.items?.length > 2 && (
                               <small>
@@ -1476,162 +1490,182 @@ function Checks() {
       {openedCheck && (
         <div className="modal-overlay">
           <div className="modal check-view-modal">
-            {/* محتوى الكشف فقط هو الذي يتحول إلى PDF */}
-            <div className="pdf-content" ref={checkPdfRef}>
-              <div className="modal-header">
-                <div>
-                  <h2>كشف رقم #{openedCheck.checkNumber || "-"}</h2>
-                  <span>{getCheckType(openedCheck.type)}</span>
-                </div>
-                <button
-                  type="button"
-                  className="close-modal"
-                  data-html2canvas-ignore="true"
-                  onClick={() => setOpenedCheck(null)}
-                >
-                  ×
-                </button>
+            <div className="modal-header">
+              <div>
+                <h2>كشف رقم #{openedCheck.checkNumber || "-"}</h2>
+                <span>{getCheckType(openedCheck.type)}</span>
               </div>
+              <button
+                type="button"
+                className="close-modal"
+                onClick={() => setOpenedCheck(null)}
+              >
+                ×
+              </button>
+            </div>
 
-              <div className="check-view">
-                <div className="view-row">
-                  <span>اسم الزبون</span>
-                  <strong>{openedCheck.customerName || "-"}</strong>
-                </div>
+            {/* قالب الـ PDF المطابق للصورة بدون overflow */}
+            <div className="pdf-wrapper" ref={pdfWrapperRef}>
+              <div
+                className="pdf-scale-box"
+                style={{
+                  width: `${794 * pdfScale}px`,
+                  height: `${
+                    checkPdfRef.current
+                      ? checkPdfRef.current.scrollHeight * pdfScale
+                      : 1000 * pdfScale
+                  }px`,
+                }}
+              >
+                <div
+                  className="pdf-statement"
+                  ref={checkPdfRef}
+                  style={{
+                    transform: `scale(${pdfScale})`,
+                    transformOrigin: "top right",
+                  }}
+                >
+                  <div className="pdf-top-bar"></div>
 
-                <div className="view-row">
-                  <span>رقم التليفون</span>
-                  <strong>{openedCheck.phone || "-"}</strong>
-                </div>
+                  <h1 className="pdf-title">كشف حساب</h1>
 
-                <div className="view-row">
-                  <span>مكان الإقامة</span>
-                  <strong>{openedCheck.residence || "-"}</strong>
-                </div>
+                  <table className="pdf-info-table">
+                    <tbody>
+                      <tr>
+                        <td className="pdf-label">اسم الزبون:</td>
+                        <td colSpan="5" className="pdf-value">
+                          {openedCheck.customerName || "-"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="pdf-label">رقم الكشف:</td>
+                        <td className="pdf-value">
+                          {openedCheck.checkNumber || "-"}
+                        </td>
+                        <td className="pdf-label">التاريخ:</td>
+                        <td className="pdf-value">{openedCheck.date || "-"}</td>
+                        <td className="pdf-label">لكشف:</td>
+                        <td className="pdf-value">
+                          {getCheckType(openedCheck.type)}
+                          {getCheckType(openedCheck.type) === "مرتجع" &&
+                          openedCheck.returnForCheckNumber
+                            ? ` (#${openedCheck.returnForCheckNumber})`
+                            : ""}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
 
-                <div className="view-row">
-                  <span>رقم الكشف</span>
-                  <strong>{openedCheck.checkNumber || "-"}</strong>
-                </div>
+                  <table className="pdf-items-table">
+                    <thead>
+                      <tr>
+                        <th className="col-type">نوع المادة</th>
+                        <th className="col-qty">العدد</th>
+                        <th className="col-unit-price">السعر الإفرادي</th>
+                        <th className="col-total-price">مجموع السعر</th>
+                        <th className="col-status">
+                          حالة الدفع
+                          <br />
+                          <small>(مقبوض / غير مقبوض)</small>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {openedCheck.items?.map((item, index) => {
+                        const qty = toNumber(item.quantity);
+                        const priceUsd = toNumber(item.priceUsd);
+                        const priceSyp = toNumber(item.priceSyp);
+                        const totalUsd = qty * priceUsd;
+                        const totalSyp = qty * priceSyp;
 
-                <div className="view-row">
-                  <span>رقم الدفتر</span>
-                  <strong>{openedCheck.bookNumber || "-"}</strong>
-                </div>
+                        const statusText =
+                          getCheckType(openedCheck.type) === "مرتجع"
+                            ? "لا ينطبق"
+                            : openedCheck.paymentStatus ||
+                              getDefaultPaymentStatus(openedCheck.type);
 
-                <div className="view-row">
-                  <span>التاريخ</span>
-                  <strong>{openedCheck.date || "-"}</strong>
-                </div>
+                        return (
+                          <tr key={index}>
+                            <td>
+                              <strong>{item.productType || "-"}</strong>
+                              {item.specifications && (
+                                <div className="pdf-item-spec">
+                                  {item.specifications}
+                                </div>
+                              )}
+                            </td>
+                            <td>{formatNumber(item.quantity) || "-"}</td>
+                            <td>
+                              {priceUsd > 0 && (
+                                <div>$ {formatNumber(priceUsd)}</div>
+                              )}
+                              {priceSyp > 0 && (
+                                <div>{formatNumber(priceSyp)} ل.س</div>
+                              )}
+                            </td>
+                            <td>
+                              {totalUsd > 0 && (
+                                <div>$ {formatNumber(totalUsd.toFixed(2))}</div>
+                              )}
+                              {totalSyp > 0 && (
+                                <div>{formatNumber(totalSyp.toFixed(0))} ل.س</div>
+                              )}
+                            </td>
+                            <td>{statusText}</td>
+                          </tr>
+                        );
+                      })}
 
-                <div className="view-row">
-                  <span>نوع الكشف</span>
-                  <strong>{getCheckType(openedCheck.type)}</strong>
-                </div>
+                      {Array.from({
+                        length: Math.max(
+                          0,
+                          12 - (openedCheck.items?.length || 0)
+                        ),
+                      }).map((_, i) => (
+                        <tr key={`empty-${i}`} className="pdf-empty-row">
+                          <td>&nbsp;</td>
+                          <td>&nbsp;</td>
+                          <td>&nbsp;</td>
+                          <td>&nbsp;</td>
+                          <td>&nbsp;</td>
+                        </tr>
+                      ))}
 
-                {getCheckType(openedCheck.type) === "مرتجع" && (
-                  <div className="view-row return-reference-view">
-                    <span>مرتجع عن الكشف</span>
-                    <strong>#{openedCheck.returnForCheckNumber || "-"}</strong>
-                  </div>
-                )}
+                      <tr className="pdf-total-row">
+                        <td colSpan="3" className="pdf-total-label">
+                          المجموع الإجمالي
+                        </td>
+                        <td colSpan="2" className="pdf-total-value">
+                          <div>
+                            ${" "}
+                            {formatNumber(
+                              calculateTotalUsd(
+                                openedCheck.items || []
+                              ).toFixed(2)
+                            )}
+                          </div>
+                          <div>
+                            {formatNumber(
+                              calculateTotalSyp(
+                                openedCheck.items || []
+                              ).toFixed(0)
+                            )}{" "}
+                            ل.س
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
 
-                <div className="view-row payment-status-view">
-                  <span>حالة الدفع :</span>
-                  <strong
-                    className={
-                      getCheckType(openedCheck.type) === "مرتجع"
-                        ? "return-status"
-                        : openedCheck.paymentStatus === "مقبوض" ||
-                          openedCheck.paymentStatus === "مدفوع"
-                        ? "paid"
-                        : "unpaid"
-                    }
-                  >
-                    {getCheckType(openedCheck.type) === "مرتجع"
-                      ? "لا ينطبق"
-                      : openedCheck.paymentStatus ||
-                        getDefaultPaymentStatus(openedCheck.type)}
-                  </strong>
-                </div>
-
-                <div className="view-row exchange-rate-view">
-                  <span>سعر الدولار وقت إنشاء الكشف</span>
-                  <strong>
-                    {openedCheck.exchangeRate
-                      ? formatNumber(openedCheck.exchangeRate)
-                      : "-"}{" "}
-                    ل.س
-                  </strong>
-                </div>
-
-                <div className="view-items">
-                  <h3>مواد الكشف</h3>
-
-                  {openedCheck.items?.map((item, index) => (
-                    <div className="view-item" key={index}>
-                      <div className="view-item-header">
-                        <strong>المادة {index + 1}</strong>
-                        <span>{item.productType || "-"}</span>
-                      </div>
-
-                      <div className="view-item-grid">
-                        <div>
-                          <span>المواصفات</span>
-                          <strong>{item.specifications || "-"}</strong>
-                        </div>
-
-                        <div>
-                          <span>العدد</span>
-                          <strong>{formatNumber(item.quantity) || "-"}</strong>
-                        </div>
-
-                        <div>
-                          <span>السعر بالدولار</span>
-                          <strong>$ {formatNumber(item.priceUsd) || "-"}</strong>
-                        </div>
-
-                        <div>
-                          <span>السعر بالسوري</span>
-                          <strong>
-                            {formatNumber(item.priceSyp) || "-"} ل.س
-                          </strong>
-                        </div>
-                      </div>
+                  {openedCheck.notes && (
+                    <div className="pdf-notes">
+                      <strong>ملاحظات:</strong> {openedCheck.notes}
                     </div>
-                  ))}
-                </div>
-
-                <div className="view-total">
-                  <div>
-                    <span>القيمة الإجمالية بالدولار</span>
-                    <strong>
-                      ${" "}
-                      {formatNumber(
-                        calculateTotalUsd(openedCheck.items || []).toFixed(2)
-                      )}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <span>القيمة الإجمالية بالسوري</span>
-                    <strong>
-                      {formatNumber(
-                        calculateTotalSyp(openedCheck.items || []).toFixed(0)
-                      )}{" "}
-                      ل.س
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="view-row notes-row">
-                  <span>الملاحظات</span>
-                  <strong>{openedCheck.notes || "-"}</strong>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* الأزرار خارج محتوى PDF */}
             <div className="view-actions" data-html2canvas-ignore="true">
               {getCheckType(openedCheck.type) !== "مرتجع" && (
                 <button
@@ -1649,8 +1683,9 @@ function Checks() {
               <button
                 className="btn btn-edit"
                 onClick={() => {
+                  const target = openedCheck;
                   setOpenedCheck(null);
-                  handleEdit(openedCheck);
+                  handleEdit(target);
                 }}
               >
                 ✏ تعديل الكشف
@@ -1662,9 +1697,7 @@ function Checks() {
                 onClick={handleDownloadPdf}
                 disabled={downloadingPdf}
               >
-                {downloadingPdf
-                  ? "جاري تجهيز الملف..."
-                  : "📥 تنزيل PDF"}
+                {downloadingPdf ? "جاري تجهيز الملف..." : "📥 تنزيل PDF"}
               </button>
 
               <button
