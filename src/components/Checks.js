@@ -6,6 +6,8 @@ import jsPDF from "jspdf";
 import "./Checks.css";
 
 const API_URL = "https://abdbac2-10.onrender.com/checks";
+const DAILY_API_URL = "https://abdbac2-10.onrender.com/daily";
+const DEBTS_API_URL = "https://abdbac2-10.onrender.com/debts";
 
 const emptyItem = {
   productType: "",
@@ -153,6 +155,145 @@ const calculateCustomerTotalSyp = (customerChecks = []) =>
       calculateTotalSyp(normalized.items || []) * getCheckSign(normalized)
     );
   }, 0);
+
+// =====================================================
+// مزامنة الكشوف مع اليوميات (/daily)
+// =====================================================
+
+const mapCheckToDailyPayload = (check, checkId) => {
+  const normalizedType = getCheckTypeValue(check.type);
+  const transactionType = normalizedType === "شراء" ? "شراء" : "بيع";
+
+  const isPaid =
+    check.paymentStatus === "مقبوض" || check.paymentStatus === "مدفوع";
+
+  const paymentStatus =
+    transactionType === "شراء"
+      ? isPaid
+        ? "مدفوع"
+        : "غير مدفوع"
+      : isPaid
+      ? "مقبوض"
+      : "غير مقبوض";
+
+  const summaryParts = [
+    `كشف #${check.checkNumber || "-"}`,
+    check.bookNumber ? `دفتر ${check.bookNumber}` : "",
+    normalizedType === "مرتجع"
+      ? `مرتجع عن #${check.returnForCheckNumber || "-"}`
+      : "",
+    `$${formatNumber(Number(check.totalAmountUsd || 0).toFixed(2))}`,
+    `${formatNumber(Number(check.totalAmountSyp || 0).toFixed(0))} ل.س`,
+    check.notes ? check.notes : "",
+  ].filter(Boolean);
+
+  return {
+    customerName: check.customerName || "",
+    date: check.date || new Date().toISOString().split("T")[0],
+    transactionType,
+    paymentStatus,
+    notes: summaryParts.join(" | "),
+    sourceCheckId: String(checkId),
+    sourceCheckNumber: check.checkNumber || "",
+  };
+};
+
+const syncCheckToDaily = async (check, checkId) => {
+  const payload = mapCheckToDailyPayload(check, checkId);
+  const response = await axios.get(DAILY_API_URL);
+  const dailyList = Array.isArray(response.data) ? response.data : [];
+
+  const existing = dailyList.find(
+    (entry) => String(entry.sourceCheckId) === String(checkId)
+  );
+
+  if (existing) {
+    await axios.put(`${DAILY_API_URL}/${existing.id}`, {
+      ...existing,
+      ...payload,
+      id: existing.id,
+    });
+  } else {
+    await axios.post(DAILY_API_URL, {
+      id: `check-${checkId}`,
+      ...payload,
+    });
+  }
+};
+
+const deleteCheckFromDaily = async (checkId) => {
+  const response = await axios.get(DAILY_API_URL);
+  const dailyList = Array.isArray(response.data) ? response.data : [];
+
+  const matches = dailyList.filter(
+    (entry) => String(entry.sourceCheckId) === String(checkId)
+  );
+
+  await Promise.all(
+    matches.map((entry) => axios.delete(`${DAILY_API_URL}/${entry.id}`))
+  );
+};
+
+// =====================================================
+// مزامنة الكشوف مع الديون (/debts)
+// =====================================================
+
+const getDebtTypeFromCheck = (check) => {
+  const type = getCheckTypeValue(check.type);
+  if (type === "بيع" && check.paymentStatus === "غير مقبوض") return "customer";
+  if (type === "شراء" && check.paymentStatus === "غير مدفوع") return "supplier";
+  return null;
+};
+
+const deleteCheckFromDebts = async (checkId) => {
+  const response = await axios.get(DEBTS_API_URL);
+  const debtsList = Array.isArray(response.data) ? response.data : [];
+
+  const matches = debtsList.filter(
+    (debt) => String(debt.linkedCheckId) === String(checkId)
+  );
+
+  await Promise.all(
+    matches.map((debt) => axios.delete(`${DEBTS_API_URL}/${debt.id}`))
+  );
+};
+
+const syncCheckToDebts = async (check, checkId) => {
+  const debtType = getDebtTypeFromCheck(check);
+  const response = await axios.get(DEBTS_API_URL);
+  const debtsList = Array.isArray(response.data) ? response.data : [];
+
+  const existing = debtsList.find(
+    (debt) => String(debt.linkedCheckId) === String(checkId)
+  );
+
+  if (!debtType) {
+    if (existing) {
+      await axios.delete(`${DEBTS_API_URL}/${existing.id}`);
+    }
+    return;
+  }
+
+  const debtPayload = {
+    personName: check.customerName || "",
+    date: check.date || new Date().toISOString().split("T")[0],
+    checkNumber: check.checkNumber || "",
+    debtType,
+    amountUsd: Number(check.totalAmountUsd || 0),
+    amountSyp: Number(check.totalAmountSyp || 0),
+    linkedCheckId: String(checkId),
+    source: "check",
+  };
+
+  if (existing) {
+    await axios.patch(`${DEBTS_API_URL}/${existing.id}`, debtPayload);
+  } else {
+    await axios.post(DEBTS_API_URL, {
+      id: `debt-check-${checkId}`,
+      ...debtPayload,
+    });
+  }
+};
 
 // =====================================================
 // فورم الكشف
@@ -483,10 +624,6 @@ function Checks() {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [pdfScale, setPdfScale] = useState(1);
 
-  // =====================================================
-  // ضبط مقياس المعاينة لمنع الـ Overflow
-  // =====================================================
-
   useEffect(() => {
     if (!openedCheck || !pdfWrapperRef.current) return;
 
@@ -504,10 +641,6 @@ function Checks() {
     return () => observer.disconnect();
   }, [openedCheck]);
 
-  // =====================================================
-  // تنزيل الكشف PDF
-  // =====================================================
-
   const handleDownloadPdf = async () => {
     if (!checkPdfRef.current || downloadingPdf) return;
 
@@ -519,7 +652,6 @@ function Checks() {
     try {
       setDownloadingPdf(true);
 
-      // إرجاع العنصر للأبعاد الحقيقية لصفحة A4 قبل التصوير
       element.style.transform = "none";
       element.style.transformOrigin = "top right";
       element.style.marginBottom = "0px";
@@ -595,10 +727,6 @@ function Checks() {
     }
   };
 
-  // =====================================================
-  // جلب الكشوف
-  // =====================================================
-
   const getChecks = async () => {
     try {
       setLoading(true);
@@ -622,10 +750,6 @@ function Checks() {
   useEffect(() => {
     getChecks();
   }, []);
-
-  // =====================================================
-  // تغيير بيانات الفورم
-  // =====================================================
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -665,10 +789,6 @@ function Checks() {
 
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
-
-  // =====================================================
-  // تغيير مادة
-  // =====================================================
 
   const handleItemChange = (index, field, value) => {
     const numberFields = ["quantity", "priceUsd", "priceSyp"];
@@ -711,10 +831,6 @@ function Checks() {
       items: prev.items.filter((_, i) => i !== index),
     }));
   };
-
-  // =====================================================
-  // فتح فورم الإضافة
-  // =====================================================
 
   const openAddForm = (customerName = "", residence = "") => {
     setSelectedCustomer(customerName);
@@ -761,10 +877,6 @@ function Checks() {
       : String(Date.now());
   };
 
-  // =====================================================
-  // إنشاء مرتجع
-  // =====================================================
-
   const openReturnForm = (originalCheck) => {
     const normalized = normalizeCheck(originalCheck);
 
@@ -802,10 +914,6 @@ function Checks() {
     setShowAddForm(true);
   };
 
-  // =====================================================
-  // تجهيز بيانات الحفظ
-  // =====================================================
-
   const prepareCheckData = () => {
     const totalAmountUsd = calculateTotalUsd(formData.items);
     const totalAmountSyp = calculateTotalSyp(formData.items);
@@ -836,39 +944,66 @@ function Checks() {
     };
   };
 
-  // =====================================================
-  // إضافة كشف
-  // =====================================================
-
   const handleAdd = async (e) => {
     e.preventDefault();
 
     try {
+      const prepared = prepareCheckData();
       const newCheck = {
         id: generateId(),
-        ...prepareCheckData(),
+        ...prepared,
       };
 
       const response = await axios.post(API_URL, newCheck);
+      const savedCheck = normalizeCheck(response.data);
+      const savedId = savedCheck?.id ?? newCheck.id;
 
-      setChecks((prev) => [...prev, normalizeCheck(response.data)]);
+      setChecks((prev) => [...prev, savedCheck]);
+
+      const syncErrors = [];
+      try {
+        await syncCheckToDaily(savedCheck, savedId);
+      } catch (dailyErr) {
+        console.error("Daily sync error:", dailyErr);
+        syncErrors.push("اليوميات");
+      }
+
+      try {
+        await syncCheckToDebts(savedCheck, savedId);
+      } catch (debtErr) {
+        console.error("Debts sync error:", debtErr);
+        syncErrors.push("الديون");
+      }
+
       closeForm();
-      alert("تمت إضافة الكشف بنجاح");
+      if (syncErrors.length > 0) {
+        alert(`تمت إضافة الكشف، لكن تعذر مزامنته مع: ${syncErrors.join(" و ")}`);
+      } else {
+        alert("تمت إضافة الكشف وربطه باليوميات والديون بنجاح");
+      }
     } catch (err) {
       console.error(err);
       alert("حدث خطأ أثناء إضافة الكشف");
     }
   };
 
-  // =====================================================
-  // حذف كشف
-  // =====================================================
-
   const handleDelete = async (id) => {
     if (!window.confirm("هل أنت متأكد من حذف هذا الكشف؟")) return;
 
     try {
       await axios.delete(`${API_URL}/${id}`);
+
+      try {
+        await deleteCheckFromDaily(id);
+      } catch (dailyErr) {
+        console.error("Daily delete error:", dailyErr);
+      }
+
+      try {
+        await deleteCheckFromDebts(id);
+      } catch (debtErr) {
+        console.error("Debts delete error:", debtErr);
+      }
 
       setChecks((prev) =>
         prev.filter((check) => String(check.id) !== String(id))
@@ -878,16 +1013,12 @@ function Checks() {
         setOpenedCheck(null);
       }
 
-      alert("تم حذف الكشف بنجاح");
+      alert("تم حذف الكشف وسجلاته المرتبطة باليوميات والديون بنجاح");
     } catch (err) {
       console.error(err);
       alert("حدث خطأ أثناء حذف الكشف");
     }
   };
-
-  // =====================================================
-  // فتح التعديل
-  // =====================================================
 
   const handleEdit = (check) => {
     const normalized = normalizeCheck(check);
@@ -927,10 +1058,6 @@ function Checks() {
     setShowAddForm(true);
   };
 
-  // =====================================================
-  // تعديل كشف
-  // =====================================================
-
   const handleUpdate = async (e) => {
     e.preventDefault();
 
@@ -950,8 +1077,27 @@ function Checks() {
         setOpenedCheck(normalizedUpdated);
       }
 
+      const syncErrors = [];
+      try {
+        await syncCheckToDaily(normalizedUpdated, editId);
+      } catch (dailyErr) {
+        console.error("Daily update sync error:", dailyErr);
+        syncErrors.push("اليوميات");
+      }
+
+      try {
+        await syncCheckToDebts(normalizedUpdated, editId);
+      } catch (debtErr) {
+        console.error("Debts update sync error:", debtErr);
+        syncErrors.push("الديون");
+      }
+
       closeForm();
-      alert("تم تعديل الكشف بنجاح");
+      if (syncErrors.length > 0) {
+        alert(`تم تعديل الكشف، لكن تعذر تحديث: ${syncErrors.join(" و ")}`);
+      } else {
+        alert("تم تعديل الكشف وتحديث اليوميات والديون بنجاح");
+      }
     } catch (err) {
       console.error(err);
       alert("حدث خطأ أثناء تعديل الكشف");
@@ -959,10 +1105,6 @@ function Checks() {
   };
 
   const getCheckType = (type) => getCheckTypeValue(type);
-
-  // =====================================================
-  // الفلترة
-  // =====================================================
 
   const filteredChecks = checks.filter((check) => {
     if (filterType === "all") return true;
@@ -975,10 +1117,6 @@ function Checks() {
 
     return false;
   });
-
-  // =====================================================
-  // الإجماليات العامة
-  // =====================================================
 
   const saleChecks = checks.filter(
     (check) => getCheckType(check.type) === "بيع"
@@ -1028,10 +1166,6 @@ function Checks() {
     0
   );
 
-  // =====================================================
-  // الزبائن
-  // =====================================================
-
   const customers = Array.from(
     new Set(
       filteredChecks
@@ -1068,10 +1202,6 @@ function Checks() {
   const openCheck = (check) => {
     setOpenedCheck(normalizeCheck(check));
   };
-
-  // =====================================================
-  // JSX
-  // =====================================================
 
   return (
     <div className="checks-page">
@@ -1486,7 +1616,6 @@ function Checks() {
         />
       )}
 
-      {/* نافذة عرض الكشف */}
       {openedCheck && (
         <div className="modal-overlay">
           <div className="modal check-view-modal">
@@ -1504,7 +1633,6 @@ function Checks() {
               </button>
             </div>
 
-            {/* قالب الـ PDF المطابق للصورة بدون overflow */}
             <div className="pdf-wrapper" ref={pdfWrapperRef}>
               <div
                 className="pdf-scale-box"
