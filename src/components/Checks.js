@@ -6,6 +6,7 @@ import jsPDF from "jspdf";
 import "./Checks.css";
 
 const API_URL = "https://abdbac2-10.onrender.com/checks";
+const ARCHIVE_API_URL = "https://abdbac2-10.onrender.com/archivedChecks";
 const DAILY_API_URL = "https://abdbac2-10.onrender.com/daily";
 const DEBTS_API_URL = "https://abdbac2-10.onrender.com/debts";
 
@@ -155,6 +156,52 @@ const calculateCustomerTotalSyp = (customerChecks = []) =>
       calculateTotalSyp(normalized.items || []) * getCheckSign(normalized)
     );
   }, 0);
+
+// =====================================================
+// أرشفة الكشوف عند الحذف (/archivedChecks)
+// =====================================================
+
+const archiveCheckToArchive = async (check, salt = 0) => {
+  const normalized = normalizeCheck(check);
+  const now = new Date();
+  const totalAmountUsd = Number(
+    calculateTotalUsd(normalized.items || []).toFixed(2)
+  );
+  const totalAmountSyp = Number(
+    calculateTotalSyp(normalized.items || []).toFixed(0)
+  );
+
+  const archivePayload = {
+    id: `archive-${normalized.id ?? Date.now()}-${now.getTime()}-${salt}`,
+    originalId: String(normalized.id ?? ""),
+    customerName: normalized.customerName || "",
+    phone: normalized.phone || "",
+    residence: normalized.residence || "",
+    date: normalized.date || "",
+    checkNumber: normalized.checkNumber || "",
+    bookNumber: normalized.bookNumber || "",
+    exchangeRate: toNumber(normalized.exchangeRate),
+    type: getCheckTypeValue(normalized.type) || normalized.type || "",
+    paymentStatus:
+      normalized.paymentStatus || getDefaultPaymentStatus(normalized.type),
+    returnForCheckId: normalized.returnForCheckId || "",
+    returnForCheckNumber: normalized.returnForCheckNumber || "",
+    totalAmountUsd,
+    totalAmountSyp,
+    items: (normalized.items || []).map((item) => ({
+      productType: item.productType || "",
+      specifications: item.specifications || "",
+      quantity: toNumber(item.quantity),
+      priceUsd: toNumber(item.priceUsd),
+      priceSyp: toNumber(item.priceSyp),
+    })),
+    notes: normalized.notes || "",
+    archivedAt: now.toISOString(),
+    archivedYear: now.getFullYear(),
+  };
+
+  await axios.post(ARCHIVE_API_URL, archivePayload);
+};
 
 // =====================================================
 // مزامنة الكشوف مع اليوميات (/daily)
@@ -611,6 +658,7 @@ function CheckForm({
 function Checks() {
   const [checks, setChecks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [error, setError] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -988,9 +1036,17 @@ function Checks() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("هل أنت متأكد من حذف هذا الكشف؟")) return;
+    if (!window.confirm("هل أنت متأكد من حذف هذا الكشف ونقله إلى الأرشيف؟")) {
+      return;
+    }
+
+    const targetCheck = checks.find((check) => String(check.id) === String(id));
 
     try {
+      if (targetCheck) {
+        await archiveCheckToArchive(targetCheck);
+      }
+
       await axios.delete(`${API_URL}/${id}`);
 
       try {
@@ -1013,10 +1069,83 @@ function Checks() {
         setOpenedCheck(null);
       }
 
-      alert("تم حذف الكشف وسجلاته المرتبطة باليوميات والديون بنجاح");
+      alert("تم نقل الكشف إلى الأرشيف وحذفه من الكشوف الحالية بنجاح");
     } catch (err) {
       console.error(err);
-      alert("حدث خطأ أثناء حذف الكشف");
+      alert("تعذر أرشفة الكشف أو حذفه؛ لم يتم حذف الكشف حفاظاً على البيانات");
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (checks.length === 0 || deletingAll) return;
+
+    const firstConfirm = window.confirm(
+      `هل أنت متأكد من نقل جميع الكشوف (${checks.length} كشف) إلى الأرشيف وحذفها من الكشوف الحالية؟`
+    );
+    if (!firstConfirm) return;
+
+    const secondConfirm = window.confirm(
+      "تأكيد نهائي: سيتم أرشفة كافة الكشوف وحذف سجلاتها المرتبطة من اليوميات والديون. هل تريد المتابعة؟"
+    );
+    if (!secondConfirm) return;
+
+    setDeletingAll(true);
+    const snapshot = [...checks];
+    const deletedIds = new Set();
+    let archiveFailedCount = 0;
+
+    try {
+      for (let i = 0; i < snapshot.length; i++) {
+        const check = snapshot[i];
+        try {
+          await archiveCheckToArchive(check, i);
+        } catch (archiveErr) {
+          console.error(`Archive error for check ${check.id}:`, archiveErr);
+          archiveFailedCount++;
+          continue;
+        }
+
+        try {
+          await axios.delete(`${API_URL}/${check.id}`);
+          deletedIds.add(String(check.id));
+
+          try {
+            await deleteCheckFromDaily(check.id);
+          } catch (dailyErr) {
+            console.error(`Daily delete error for check ${check.id}:`, dailyErr);
+          }
+
+          try {
+            await deleteCheckFromDebts(check.id);
+          } catch (debtErr) {
+            console.error(`Debts delete error for check ${check.id}:`, debtErr);
+          }
+        } catch (deleteErr) {
+          console.error(`Delete error for check ${check.id}:`, deleteErr);
+        }
+      }
+
+      setChecks((prev) =>
+        prev.filter((check) => !deletedIds.has(String(check.id)))
+      );
+
+      if (openedCheck && deletedIds.has(String(openedCheck.id))) {
+        setOpenedCheck(null);
+      }
+
+      if (archiveFailedCount > 0 || deletedIds.size < snapshot.length) {
+        alert(
+          `تمت أرشفة وحذف ${deletedIds.size} من أصل ${snapshot.length} كشف. تعذر معالجة ${
+            snapshot.length - deletedIds.size
+          } كشف حفاظاً على البيانات.`
+        );
+      } else {
+        alert(
+          `تم نقل جميع الكشوف (${deletedIds.size}) إلى الأرشيف وحذفها بنجاح`
+        );
+      }
+    } finally {
+      setDeletingAll(false);
     }
   };
 
@@ -1221,9 +1350,27 @@ function Checks() {
             <p>يمكن للزبون الواحد امتلاك عدة كشوف</p>
           </div>
 
-          <button className="btn btn-add" onClick={() => openAddForm("")}>
-            + إضافة كشف
-          </button>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-add"
+              onClick={() => openAddForm("")}
+              disabled={deletingAll}
+            >
+              + إضافة كشف
+            </button>
+
+            {!loading && checks.length > 0 && (
+              <button
+                type="button"
+                className="btn delete-btn"
+                onClick={handleDeleteAll}
+                disabled={deletingAll}
+              >
+                {deletingAll ? "جاري الأرشفة والحذف..." : "🗑 حذف جميع الكشوف"}
+              </button>
+            )}
+          </div>
         </div>
 
         {error && <div className="error-message">{error}</div>}
