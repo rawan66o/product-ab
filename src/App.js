@@ -16,6 +16,7 @@ import Debts from "./components/Debts";
 import Capital from "./components/Capital";
 import ArchivedChecks from "./components/ArchivedChecks";
 import Customers from "./components/Customers";
+import Archivedaily from "./components/Archivedaily";
 // =========================================
 // Protected Route
 // =========================================
@@ -114,6 +115,12 @@ function Dashboard() {
     className="sidebar-link"
   >
     📊 الكشوف المؤرشفة
+  </Link>
+       <Link
+    to="/archived-daily"
+    className="sidebar-link"
+  >
+    📊 اليوميات المؤرشفة
   </Link>
   <Link     className="sidebar-link" to="/customers">👋الزبائن</Link>
 </nav>
@@ -339,7 +346,17 @@ function App() {
       <Customers />
     </ProtectedRoute>
   }
+
 />
+<Route
+  path="/archived-daily"
+  element={
+    <ProtectedRoute>
+     <Archivedaily/>
+    </ProtectedRoute>
+  }
+/>
+
 
         </Routes>
 

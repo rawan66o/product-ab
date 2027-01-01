@@ -4,10 +4,11 @@ import "./Daily.css";
 import { Link } from "react-router-dom";
 
 // ========================================
-// API - نفس الباك إند الحالي
+// API - اليوميات + الأرشيف
 // ========================================
 
 const API_URL = "https://abdbac2-10.onrender.com/daily";
+const ARCHIVE_API_URL = "https://abdbac2-11.onrender.com/archivedDaily";
 
 // ========================================
 // النموذج الفارغ
@@ -20,6 +21,17 @@ const getEmptyDaily = () => ({
   paymentStatus: "غير مقبوض",
   notes: "",
 });
+
+const buildArchivePayload = (item, extra = {}) => {
+  const { id, ...rest } = item;
+  return {
+    ...rest,
+    id: `arch_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    originalId: id,
+    archivedAt: new Date().toISOString(),
+    ...extra,
+  };
+};
 
 // ========================================
 // Component
@@ -37,6 +49,7 @@ function Daily() {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [archivingAll, setArchivingAll] = useState(false);
 
   // ========================================
   // جلب اليوميات
@@ -47,10 +60,7 @@ function Daily() {
       setLoading(true);
 
       const response = await axios.get(API_URL);
-
-      const data = Array.isArray(response.data)
-        ? response.data
-        : [];
+      const data = Array.isArray(response.data) ? response.data : [];
 
       const sortedData = [...data].sort(
         (a, b) => new Date(b.date) - new Date(a.date)
@@ -70,10 +80,6 @@ function Daily() {
     }
   };
 
-  // ========================================
-  // تشغيل أول مرة
-  // ========================================
-
   useEffect(() => {
     fetchDaily();
   }, []);
@@ -85,13 +91,11 @@ function Daily() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    // عند تغيير نوع الحركة نغيّر الحالة الافتراضية
     if (name === "transactionType") {
       setForm((prev) => ({
         ...prev,
         transactionType: value,
-        paymentStatus:
-          value === "شراء" ? "غير مدفوع" : "غير مقبوض",
+        paymentStatus: value === "شراء" ? "غير مدفوع" : "غير مقبوض",
       }));
 
       return;
@@ -131,7 +135,6 @@ function Daily() {
         notes: form.notes.trim(),
       };
 
-      // تعديل
       if (editingId !== null) {
         await axios.put(`${API_URL}/${editingId}`, {
           id: editingId,
@@ -140,13 +143,10 @@ function Daily() {
 
         alert("تم تعديل الحركة بنجاح");
       } else {
-        // إضافة
-        const newDaily = {
+        await axios.post(API_URL, {
           id: Date.now().toString(),
           ...dailyData,
-        };
-
-        await axios.post(API_URL, newDaily);
+        });
 
         alert("تمت إضافة الحركة بنجاح");
       }
@@ -178,13 +178,10 @@ function Daily() {
     setForm({
       customerName: item.customerName || "",
       date: item.date || "",
-      // السجلات القديمة التي لا تحتوي نوع حركة تعتبر بيع
       transactionType: item.transactionType || "بيع",
       paymentStatus:
         item.paymentStatus ||
-        (item.transactionType === "شراء"
-          ? "غير مدفوع"
-          : "غير مقبوض"),
+        (item.transactionType === "شراء" ? "غير مدفوع" : "غير مقبوض"),
       notes: item.notes || "",
     });
 
@@ -194,46 +191,120 @@ function Daily() {
     });
   };
 
-  // ========================================
-  // إلغاء التعديل
-  // ========================================
-
   const handleCancelEdit = () => {
     setEditingId(null);
     setForm(getEmptyDaily());
   };
 
   // ========================================
-  // حذف اليومية
+  // أرشفة وحذف يومية واحدة
   // ========================================
 
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
-      "هل أنت متأكد من حذف هذه الحركة؟"
+      "هل أنت متأكد من حذف هذه الحركة ونقلها إلى أرشيف اليوميات؟"
     );
 
     if (!confirmed) return;
 
+    const targetItem = daily.find((item) => item.id === id);
+    if (!targetItem) return;
+
     try {
+      const archiveRes = await axios.post(
+        ARCHIVE_API_URL,
+        buildArchivePayload(targetItem)
+      );
+
+      if (archiveRes.status < 200 || archiveRes.status >= 300) {
+        throw new Error("Archive POST failed");
+      }
+
       await axios.delete(`${API_URL}/${id}`);
 
-      setDaily((prev) =>
-        prev.filter((item) => item.id !== id)
-      );
+      setDaily((prev) => prev.filter((item) => item.id !== id));
 
       if (editingId === id) {
         handleCancelEdit();
       }
 
-      alert("تم حذف الحركة بنجاح");
+      alert("تم نقل الحركة إلى أرشيف اليوميات وحذفها من القائمة");
     } catch (error) {
-      console.error("Error deleting daily:", error);
+      console.error("Error archiving/deleting daily:", error);
+      const status = error.response?.status;
+      const msg = error.response?.data?.message || error.message;
+      alert(
+        `فشل النقل للأرشيف${status ? ` (${status})` : ""}: ${msg}`
+      );
+    }
+  };
 
-      if (error.response) {
-        alert(`حدث خطأ أثناء الحذف (${error.response.status})`);
-      } else {
-        alert("حدث خطأ أثناء حذف الحركة");
+  // ========================================
+  // حذف جميع اليوميات ونقلها للأرشيف
+  // ========================================
+
+  const handleArchiveAndDeleteAll = async () => {
+    if (daily.length === 0 || archivingAll) return;
+
+    const confirmed = window.confirm(
+      `سيتم نقل جميع اليوميات (${daily.length} حركة) إلى أرشيف اليوميات وحذفها من الصفحة الحالية. هل تريد المتابعة؟`
+    );
+
+    if (!confirmed) return;
+
+    const batchId = `batch_${Date.now()}`;
+    setArchivingAll(true);
+
+    const archivedIds = [];
+    const failedItems = [];
+
+    try {
+      for (const item of daily) {
+        try {
+          await axios.post(
+            ARCHIVE_API_URL,
+            buildArchivePayload(item, { archivedBatchId: batchId })
+          );
+          archivedIds.push(item.id);
+        } catch (err) {
+          failedItems.push({
+            id: item.id,
+            stage: "archive",
+            status: err.response?.status || "network",
+          });
+        }
       }
+
+      const deletedIds = [];
+      for (const id of archivedIds) {
+        try {
+          await axios.delete(`${API_URL}/${id}`);
+          deletedIds.push(id);
+        } catch (err) {
+          failedItems.push({
+            id,
+            stage: "delete",
+            status: err.response?.status || "network",
+          });
+        }
+      }
+
+      setDaily((prev) => prev.filter((item) => !deletedIds.includes(item.id)));
+
+      if (editingId !== null && deletedIds.includes(editingId)) {
+        handleCancelEdit();
+      }
+
+      if (failedItems.length === 0) {
+        alert(`تم نقل جميع اليوميات (${deletedIds.length}) إلى الأرشيف بنجاح`);
+      } else {
+        console.warn("Bulk archive failures:", failedItems);
+        alert(
+          `تم نقل ${deletedIds.length} حركة، وفشلت ${failedItems.length} حركة (أول خطأ: ${failedItems[0].stage} - ${failedItems[0].status}). راجعي Console.`
+        );
+      }
+    } finally {
+      setArchivingAll(false);
     }
   };
 
@@ -243,10 +314,7 @@ function Daily() {
 
   const filteredDaily = daily.filter((item) => {
     const customerName = item.customerName || "";
-
-    // البيانات القديمة تعتبر بيع
     const transactionType = item.transactionType || "بيع";
-
     const paymentStatus =
       item.paymentStatus ||
       (transactionType === "شراء" ? "غير مدفوع" : "غير مقبوض");
@@ -256,12 +324,10 @@ function Daily() {
       .includes(search.toLowerCase().trim());
 
     const matchesType =
-      filterType === "الكل" ||
-      transactionType === filterType;
+      filterType === "الكل" || transactionType === filterType;
 
     const matchesStatus =
-      filterStatus === "الكل" ||
-      paymentStatus === filterStatus;
+      filterStatus === "الكل" || paymentStatus === filterStatus;
 
     return matchesSearch && matchesType && matchesStatus;
   });
@@ -271,74 +337,66 @@ function Daily() {
   // ========================================
 
   const totalDaily = daily.length;
-
   const salesCount = daily.filter(
     (item) => (item.transactionType || "بيع") === "بيع"
   ).length;
-
   const purchasesCount = daily.filter(
     (item) => item.transactionType === "شراء"
   ).length;
-
   const paidCount = daily.filter(
     (item) =>
       (item.transactionType || "بيع") === "بيع" &&
       item.paymentStatus === "مقبوض"
   ).length;
-
   const unpaidCount = daily.filter(
     (item) =>
       (item.transactionType || "بيع") === "بيع" &&
       (item.paymentStatus || "غير مقبوض") === "غير مقبوض"
   ).length;
-
   const purchasePaidCount = daily.filter(
     (item) =>
-      item.transactionType === "شراء" &&
-      item.paymentStatus === "مدفوع"
+      item.transactionType === "شراء" && item.paymentStatus === "مدفوع"
   ).length;
-
   const purchaseUnpaidCount = daily.filter(
     (item) =>
       item.transactionType === "شراء" &&
       (item.paymentStatus || "غير مدفوع") === "غير مدفوع"
   ).length;
 
-  // ========================================
-  // العرض
-  // ========================================
-
   return (
     <div className="daily-page" dir="rtl">
-
-      {/* Navbar */}
-
       <nav className="store-navbar">
         <div className="store-logo">متجري</div>
 
         <div className="store-links">
           <Link to="/products">المنتجات</Link>
           <Link to="/checks">الكشوف</Link>
+          {/* <Link to="/daily-archive">أرشيف اليوميات</Link> */}
           <Link to="/dashboard">الداشبورد</Link>
         </div>
       </nav>
 
-      {/* Header */}
-
       <div className="daily-header">
         <div>
           <h1 style={{ color: "white" }}>📖 اليوميات</h1>
+          <p>تسجيل ومتابعة حركات البيع والشراء اليومية</p>
+        </div>
 
-          <p>
-            تسجيل ومتابعة حركات البيع والشراء اليومية
-          </p>
+        <div className="daily-header-actions">
+          <button
+            type="button"
+            className="delete-all-daily-btn"
+            onClick={handleArchiveAndDeleteAll}
+            disabled={daily.length === 0 || archivingAll || loading}
+          >
+            {archivingAll
+              ? "⏳ جاري الأرشفة والحذف..."
+              : `🗄️ حذف الكل ونقله للأرشيف (${totalDaily})`}
+          </button>
         </div>
       </div>
 
-      {/* Statistics */}
-
       <div className="daily-stats">
-
         <div className="daily-stat-card">
           <span className="stat-icon">📋</span>
           <div>
@@ -394,30 +452,19 @@ function Daily() {
             <strong>{purchaseUnpaidCount}</strong>
           </div>
         </div>
-
       </div>
 
-      {/* Form */}
-
       <div className="daily-form-card">
-
         <div className="form-title">
           <h2>
-            {editingId !== null
-              ? "✏️ تعديل الحركة"
-              : "➕ إضافة حركة جديدة"}
+            {editingId !== null ? "✏️ تعديل الحركة" : "➕ إضافة حركة جديدة"}
           </h2>
         </div>
 
         <form onSubmit={handleSubmit}>
-
           <div className="daily-form-grid">
-
-            {/* نوع الحركة */}
-
             <div className="daily-input-group">
               <label>نوع الحركة</label>
-
               <select
                 name="transactionType"
                 value={form.transactionType}
@@ -428,15 +475,10 @@ function Daily() {
               </select>
             </div>
 
-            {/* اسم الزبون أو المورد */}
-
             <div className="daily-input-group">
               <label>
-                {form.transactionType === "شراء"
-                  ? "اسم المورد"
-                  : "اسم الزبون"}
+                {form.transactionType === "شراء" ? "اسم المورد" : "اسم الزبون"}
               </label>
-
               <input
                 type="text"
                 name="customerName"
@@ -450,11 +492,8 @@ function Daily() {
               />
             </div>
 
-            {/* التاريخ */}
-
             <div className="daily-input-group">
               <label>التاريخ</label>
-
               <input
                 type="date"
                 name="date"
@@ -463,15 +502,10 @@ function Daily() {
               />
             </div>
 
-            {/* حالة الدفع أو القبض */}
-
             <div className="daily-input-group">
               <label>
-                {form.transactionType === "شراء"
-                  ? "حالة الدفع"
-                  : "حالة القبض"}
+                {form.transactionType === "شراء" ? "حالة الدفع" : "حالة القبض"}
               </label>
-
               <select
                 name="paymentStatus"
                 value={form.paymentStatus}
@@ -491,11 +525,8 @@ function Daily() {
               </select>
             </div>
 
-            {/* الملاحظات */}
-
             <div className="daily-input-group daily-notes-group">
               <label>الملاحظات</label>
-
               <textarea
                 name="notes"
                 value={form.notes}
@@ -504,18 +535,10 @@ function Daily() {
                 rows="4"
               />
             </div>
-
           </div>
 
-          {/* الأزرار */}
-
           <div className="daily-form-buttons">
-
-            <button
-              type="submit"
-              className="daily-save-btn"
-              disabled={saving}
-            >
+            <button type="submit" className="daily-save-btn" disabled={saving}>
               {saving
                 ? "جاري الحفظ..."
                 : editingId !== null
@@ -533,18 +556,13 @@ function Daily() {
                 ✖ إلغاء
               </button>
             )}
-
           </div>
         </form>
       </div>
 
-      {/* Search + Filters */}
-
       <div className="daily-tools">
-
         <div className="daily-search">
           <span>🔎</span>
-
           <input
             type="text"
             placeholder="ابحث باسم الزبون أو المورد..."
@@ -552,8 +570,6 @@ function Daily() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-
-        {/* فلترة نوع الحركة */}
 
         <select
           className="daily-filter"
@@ -568,22 +584,18 @@ function Daily() {
           <option value="شراء">الشراء فقط</option>
         </select>
 
-        {/* فلترة الحالة */}
-
         <select
           className="daily-filter"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
         >
           <option value="الكل">كل الحالات</option>
-
           {filterType !== "شراء" && (
             <>
               <option value="مقبوض">مقبوض</option>
               <option value="غير مقبوض">غير مقبوض</option>
             </>
           )}
-
           {filterType !== "بيع" && (
             <>
               <option value="مدفوع">مدفوع</option>
@@ -591,17 +603,11 @@ function Daily() {
             </>
           )}
         </select>
-
       </div>
 
-      {/* Table */}
-
       <div className="daily-table-card">
-
         <div className="daily-table-wrapper">
-
           <table className="daily-table">
-
             <thead>
               <tr>
                 <th>#</th>
@@ -615,7 +621,6 @@ function Daily() {
             </thead>
 
             <tbody>
-
               {loading ? (
                 <tr>
                   <td colSpan="7" className="daily-empty">
@@ -630,57 +635,34 @@ function Daily() {
                 </tr>
               ) : (
                 filteredDaily.map((item, index) => {
-                  const transactionType =
-                    item.transactionType || "بيع";
-
-                  const isPurchase =
-                    transactionType === "شراء";
-
+                  const transactionType = item.transactionType || "بيع";
+                  const isPurchase = transactionType === "شراء";
                   const paymentStatus =
                     item.paymentStatus ||
                     (isPurchase ? "غير مدفوع" : "غير مقبوض");
-
                   const isPaid =
-                    paymentStatus === "مقبوض" ||
-                    paymentStatus === "مدفوع";
+                    paymentStatus === "مقبوض" || paymentStatus === "مدفوع";
 
                   return (
                     <tr key={item.id}>
-
                       <td>{index + 1}</td>
-
-                      {/* نوع الحركة */}
-
                       <td>
                         <span
                           className={`payment-badge ${
-                            isPurchase
-                              ? "purchase-badge"
-                              : "sale-badge"
+                            isPurchase ? "purchase-badge" : "sale-badge"
                           }`}
                         >
                           {isPurchase ? "📦 شراء" : "🛒 بيع"}
                         </span>
                       </td>
-
-                      {/* الاسم */}
-
                       <td className="customer-name">
                         {item.customerName || "-"}
                       </td>
-
-                      {/* التاريخ */}
-
                       <td>{item.date || "-"}</td>
-
-                      {/* الحالة */}
-
                       <td>
                         <span
                           className={`payment-badge ${
-                            isPaid
-                              ? "paid-badge"
-                              : "unpaid-badge"
+                            isPaid ? "paid-badge" : "unpaid-badge"
                           }`}
                         >
                           {isPurchase
@@ -692,18 +674,11 @@ function Daily() {
                             : "⏳ غير مقبوض"}
                         </span>
                       </td>
-
-                      {/* الملاحظات */}
-
                       <td className="notes-cell">
                         {item.notes || "لا توجد ملاحظات"}
                       </td>
-
-                      {/* الإجراءات */}
-
                       <td>
                         <div className="daily-actions">
-
                           <button
                             type="button"
                             className="edit-daily-btn"
@@ -717,25 +692,20 @@ function Daily() {
                             type="button"
                             className="delete-daily-btn"
                             onClick={() => handleDelete(item.id)}
-                            title="حذف"
+                            title="حذف ونقل للأرشيف"
                           >
                             🗑️
                           </button>
-
                         </div>
                       </td>
-
                     </tr>
                   );
                 })
               )}
-
             </tbody>
           </table>
-
         </div>
       </div>
-
     </div>
   );
 }

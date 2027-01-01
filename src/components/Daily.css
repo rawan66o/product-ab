@@ -666,3 +666,88 @@
   }
 
 }
+.daily-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.delete-all-daily-btn {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(153, 27, 27, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.delete-all-daily-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(153, 27, 27, 0.35);
+}
+
+.delete-all-daily-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.delete-all-daily-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* أزرار الحذف والتعديل/الاستعادة داخل الجدول */
+.daily-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.edit-daily-btn,
+.delete-daily-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.edit-daily-btn {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.edit-daily-btn:hover:not(:disabled) {
+  background: #dbeafe;
+  transform: translateY(-1px);
+}
+
+.delete-daily-btn {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.delete-daily-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  transform: translateY(-1px);
+}
+
+.edit-daily-btn:disabled,
+.delete-daily-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
